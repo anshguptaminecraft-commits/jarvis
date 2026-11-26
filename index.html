@@ -1,0 +1,2841 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#02070d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>JARVIS</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+/* JARVIS :: futuristic HUD, mobile first */
+:root{
+  --bg:#02070d; --panel:rgba(6,23,35,.80); --cy:#22e6ff; --cy2:#0bb4d6; --line:rgba(34,230,255,.26);
+  --am:#ffb340; --rd:#ff5577; --gr:#3dffb0; --tx:#d9f7ff; --mut:#7ea6b6;
+  --fh:'Orbitron','Rajdhani',system-ui,sans-serif; --fb:'Rajdhani','Noto Sans Devanagari',system-ui,sans-serif; --fm:'Share Tech Mono',ui-monospace,Menlo,monospace;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--tx);font-family:var(--fb);font-size:16px;font-weight:500;overscroll-behavior:none}
+body{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto;height:100dvh;max-width:560px;margin:0 auto;position:relative;overflow:hidden;padding-top:env(safe-area-inset-top)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--cy)}
+b{font-weight:700}
+.muted{color:var(--mut);font-size:14px}
+.note{color:var(--mut);font-size:13px;margin-top:8px;line-height:1.35}
+[hidden]{display:none!important}
+
+/* ---------- background ---------- */
+#bg{position:fixed;inset:0;z-index:-1;background:
+  radial-gradient(900px 500px at 50% -10%,rgba(34,230,255,.16),transparent 60%),
+  radial-gradient(600px 400px at 100% 100%,rgba(255,179,64,.07),transparent 60%),
+  repeating-linear-gradient(0deg,rgba(34,230,255,.045) 0 1px,transparent 1px 38px),
+  repeating-linear-gradient(90deg,rgba(34,230,255,.045) 0 1px,transparent 1px 38px),var(--bg)}
+#bg::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px);animation:scan 9s linear infinite;opacity:.5}
+@keyframes scan{to{background-position:0 60px}}
+
+/* ---------- header ---------- */
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px 4px}
+.brand{font:700 15px var(--fh);letter-spacing:.28em;color:var(--cy);text-shadow:0 0 12px rgba(34,230,255,.7);display:flex;align-items:center;gap:8px;white-space:nowrap}
+.beat{width:7px;height:7px;border-radius:50%;background:var(--gr);box-shadow:0 0 10px var(--gr);animation:blink 1.6s infinite}
+@keyframes blink{50%{opacity:.25}}
+.pills{display:flex;gap:6px;flex-wrap:nowrap}
+.pill{font:12px var(--fm);letter-spacing:.06em;padding:4px 8px;border:1px solid var(--line);color:var(--cy);background:rgba(34,230,255,.07);white-space:nowrap}
+.pill.on{color:var(--gr);border-color:rgba(61,255,176,.5);background:rgba(61,255,176,.08)}
+.pill.off{color:var(--rd);border-color:rgba(255,85,119,.55);background:rgba(255,85,119,.09);animation:blink 1.4s infinite}
+.pill.warn{color:var(--am);border-color:rgba(255,179,64,.5)}
+
+/* ---------- clock ---------- */
+.clock{display:flex;align-items:flex-end;justify-content:space-between;padding:0 14px 8px;border-bottom:1px solid var(--line)}
+.time{font-family:var(--fh);font-weight:700;display:flex;align-items:baseline;gap:4px;text-shadow:0 0 18px rgba(34,230,255,.55)}
+#clockHM{font-size:44px;letter-spacing:.03em;line-height:1}
+.time small{font-size:19px;color:var(--cy2)}
+.time em{font-style:normal;font-size:13px;color:var(--am);margin-left:4px}
+.dateblock{text-align:right;font-family:var(--fm)}
+#dateDD{font-size:21px;color:var(--cy);letter-spacing:.06em}
+#dayName{font-size:12px;color:var(--mut);letter-spacing:.2em;text-transform:uppercase}
+
+/* ---------- tabs & main ---------- */
+main{overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:var(--cy2) transparent;padding-bottom:12px}
+.tab{display:none}
+.tab.active{display:block;animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);background:rgba(2,9,15,.92);padding-bottom:env(safe-area-inset-bottom)}
+.tabbtn{background:none;border:0;border-top:2px solid transparent;min-height:50px;font:600 12px var(--fh);letter-spacing:.18em;color:var(--mut)}
+.tabbtn.active{color:var(--cy);border-top-color:var(--cy);background:linear-gradient(#22e6ff14,transparent);text-shadow:0 0 10px rgba(34,230,255,.7)}
+
+/* ---------- panels ---------- */
+.panel{position:relative;background:var(--panel);border:1px solid var(--line);margin:10px 12px;padding:12px 14px;box-shadow:inset 0 0 24px rgba(34,230,255,.05);clip-path:polygon(0 12px,12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%)}
+.panel h3{display:flex;justify-content:space-between;align-items:center;margin:0 0 9px;font:600 11px var(--fh);letter-spacing:.22em;color:var(--cy)}
+.panel h3 span:last-child{font:12px var(--fm);letter-spacing:.05em;color:var(--mut)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--gr);box-shadow:0 0 8px var(--gr)}
+.dot.off{background:var(--rd);box-shadow:0 0 8px var(--rd)}
+
+/* ---------- weather mini ---------- */
+.wxmini{display:flex;align-items:center;gap:10px;width:calc(100% - 24px);margin:10px 12px 0;padding:9px 12px;background:rgba(34,230,255,.06);border:1px solid var(--line);color:var(--tx);text-align:left;font-size:15px;min-height:44px}
+.wxmini-ico{font-size:22px;color:var(--am);width:26px;text-align:center}
+#wxMiniTxt{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ---------- core orb ---------- */
+.coreWrap{display:flex;flex-direction:column;align-items:center;padding:8px 12px 2px}
+.core{width:min(46vw,184px);aspect-ratio:1;background:none;border:0;padding:0;border-radius:50%;filter:drop-shadow(0 0 18px rgba(34,230,255,.35))}
+.core svg{width:100%;height:100%;overflow:visible}
+.core .r{fill:none;stroke:var(--cy);transform-origin:100px 100px}
+.r1{stroke-width:5;stroke-dasharray:1 8.05;opacity:.75;animation:spin 60s linear infinite}
+.r2{stroke-width:1.5;stroke-dasharray:90 30 20 40;animation:spinr 18s linear infinite}
+.r3{stroke-width:4;stroke-dasharray:46 24;opacity:.9;animation:spin 9s linear infinite}
+.r4{stroke-width:2;stroke-dasharray:3 6;opacity:.8;animation:spinr 22s linear infinite}
+.wave{fill:none;stroke:var(--cy);stroke-width:2;opacity:0;transform-origin:100px 100px}
+.hub{filter:drop-shadow(0 0 10px #22e6ff)}
+.mic{fill:none;stroke:#031a24;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes spinr{to{transform:rotate(-360deg)}}
+@keyframes ripple{0%{transform:scale(.9);opacity:.9}100%{transform:scale(1.7);opacity:0}}
+@keyframes breathe{50%{transform:scale(1.045)}}
+.s-idle .hub{animation:breathe 4s ease-in-out infinite;transform-origin:100px 100px}
+.s-listen .r{stroke:var(--gr)}.s-listen .hub{filter:drop-shadow(0 0 16px #3dffb0)}
+.s-listen .wave{stroke:var(--gr);animation:ripple 1.3s ease-out infinite}
+.s-listen .r3{animation-duration:4s}
+.s-think .r{stroke:var(--am)}.s-think .r3{animation-duration:1.4s}.s-think .r2{animation-duration:3s}.s-think .hub{filter:drop-shadow(0 0 14px #ffb340)}
+.s-speak .wave{animation:ripple 1s ease-out infinite}.s-speak .hub{animation:breathe .7s ease-in-out infinite;transform-origin:100px 100px}
+.s-wake .r2{stroke:var(--am)}
+.stateLabel{margin-top:2px;font:600 13px var(--fh);letter-spacing:.35em;color:var(--cy);text-shadow:0 0 10px rgba(34,230,255,.7)}
+.live{min-height:42px;max-width:100%;padding:4px 8px;text-align:center;font:15px/1.3 var(--fm);color:var(--gr);word-break:break-word}
+.live:empty::after{content:"▌";opacity:.35;animation:blink 1s infinite}
+.live.dim{color:var(--mut)}
+
+/* ---------- chips & launch ---------- */
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:2px 12px 4px}
+.chip{min-height:40px;padding:0 13px;background:rgba(34,230,255,.07);border:1px solid var(--line);color:var(--cy);font:600 12px var(--fh);letter-spacing:.12em}
+.chip.on{background:rgba(61,255,176,.13);border-color:rgba(61,255,176,.6);color:var(--gr)}
+.chip.warn{color:var(--am);border-color:rgba(255,179,64,.55)}
+.launch{display:flex;gap:8px;margin:8px 12px}
+.launch button:first-child{flex:1;min-height:52px;background:linear-gradient(90deg,rgba(255,179,64,.25),rgba(255,179,64,.08));border:1px solid var(--am);color:var(--am);font:700 14px var(--fh);letter-spacing:.14em;animation:blink 1.2s 3}
+.launch button:last-child{width:52px;background:none;border:1px solid var(--line);color:var(--mut)}
+
+/* ---------- summary & chat ---------- */
+.summary{white-space:pre-wrap;font-size:15px;line-height:1.4;color:var(--tx)}
+.chatPanel{padding-bottom:8px}
+.chat{max-height:42dvh;overflow-y:auto;padding-right:2px;scrollbar-width:thin;scrollbar-color:var(--cy2) transparent}
+.msg{max-width:90%;padding:8px 11px;margin:7px 0;font-size:16px;line-height:1.35;border:1px solid var(--line);word-break:break-word;animation:fade .25s}
+.msg.me{margin-left:auto;background:rgba(34,230,255,.12)}
+.msg.ai{background:rgba(255,255,255,.035);border-color:rgba(34,230,255,.45);box-shadow:0 0 12px rgba(34,230,255,.08)}
+.msg .tag{display:block;font:10px var(--fm);letter-spacing:.14em;color:var(--mut);margin-bottom:2px}
+.msg.sys{max-width:100%;border-style:dashed;color:var(--mut);font-size:14px}
+
+/* ---------- rows, inputs, buttons ---------- */
+.row{display:flex;gap:8px;margin-top:10px}
+input[type=text],input[type=password],select{width:100%;min-height:44px;padding:0 12px;background:rgba(0,10,16,.7);border:1px solid var(--line);color:var(--tx);outline:none;border-radius:0}
+input:focus,select:focus{border-color:var(--cy);box-shadow:0 0 0 1px var(--cy)}
+.lbl{display:block;margin:10px 0 5px;font-size:13px;color:var(--mut);letter-spacing:.04em}
+.lbl a{margin-left:6px}
+.btn{min-height:44px;padding:0 16px;background:rgba(34,230,255,.14);border:1px solid var(--cy);color:var(--cy);font:700 12px var(--fh);letter-spacing:.14em;white-space:nowrap}
+.btn:active,.chip:active,.mini:active{transform:scale(.97)}
+.btn.ghost{background:none;border-color:var(--line);color:var(--mut)}
+.btn.wide{width:100%;margin-top:10px}
+.mini{min-height:28px;padding:0 10px;background:none;border:1px solid var(--line);color:var(--mut);font:11px var(--fm);letter-spacing:.1em}
+input[type=range]{width:100%;accent-color:#22e6ff;height:34px}
+.tg{display:flex;align-items:center;gap:12px;min-height:46px;font-size:15px}
+.tg input{display:none}
+.tg span{flex:none;width:46px;height:26px;border:1px solid var(--line);background:rgba(0,10,16,.7);position:relative;transition:.2s}
+.tg span::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;background:var(--mut);transition:.2s}
+.tg input:checked+span{border-color:var(--cy);background:rgba(34,230,255,.18)}
+.tg input:checked+span::after{left:23px;background:var(--cy);box-shadow:0 0 8px var(--cy)}
+
+/* ---------- command bar ---------- */
+.cmdbar{display:flex;gap:8px;padding:8px 12px;background:rgba(2,9,15,.94);border-top:1px solid var(--line)}
+.cmdbar input{flex:1;min-width:0}
+.cmdbar button{flex:none;width:48px;height:48px;border:1px solid var(--cy);background:rgba(34,230,255,.12);display:grid;place-items:center;padding:0}
+.cmdbar svg{width:24px;height:24px;fill:none;stroke:var(--cy);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.cmdbar .send svg{fill:var(--cy)}
+.cmdbar .mic.rec{background:rgba(61,255,176,.2);border-color:var(--gr);animation:blink 1s infinite}
+.cmdbar .mic.rec svg{stroke:var(--gr)}
+
+/* ---------- weather big / system / news ---------- */
+.wxBig .top1{display:flex;align-items:center;gap:14px}
+.wxBig .ico{font-size:54px;color:var(--am);text-shadow:0 0 18px rgba(255,179,64,.6);line-height:1}
+.wxBig .temp{font:700 40px var(--fh);color:var(--cy);line-height:1}
+.wxBig .temp small{font-size:16px;color:var(--mut)}
+.wxBig .place{font-size:18px;font-weight:700}
+.wxBig .cond{color:var(--mut);font-size:15px}
+.wxBig .facts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.fact{padding:7px 8px;border:1px solid var(--line);background:rgba(34,230,255,.05);text-align:center}
+.fact b{display:block;font:15px var(--fm);color:var(--cy)}.fact span{font-size:11px;color:var(--mut);letter-spacing:.08em}
+.fc{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.fc>div{padding:8px 4px;border:1px solid var(--line);background:rgba(34,230,255,.04);text-align:center;font:13px var(--fm)}
+.fc>div>div{margin-top:3px}
+.fc i{display:block;font-style:normal;font-size:22px;color:var(--am);margin-top:3px}
+.sysgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sysgrid .fact{text-align:left}
+.topics{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
+.topics button{flex:none;min-height:36px;padding:0 12px;background:none;border:1px solid var(--line);color:var(--mut);font:11px var(--fm);letter-spacing:.1em;text-transform:uppercase}
+.topics button.on{color:var(--cy);border-color:var(--cy);background:rgba(34,230,255,.12)}
+.newsList{margin-top:6px}
+.news{display:block;padding:9px 0;border-bottom:1px dashed var(--line);color:var(--tx);text-decoration:none;font-size:16px;line-height:1.3}
+.news small{display:block;margin-top:3px;font:11px var(--fm);color:var(--mut);letter-spacing:.06em}
+
+/* ---------- tasks / logs ---------- */
+.tasks{display:flex;flex-direction:column;gap:7px}
+.task{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-left:3px solid var(--am);font:13px var(--fm)}
+.task.done{border-left-color:var(--gr)}.task.error{border-left-color:var(--rd)}
+.task .st{color:var(--am);white-space:nowrap}.task.done .st{color:var(--gr)}.task.error .st{color:var(--rd)}
+.task.running .st{animation:blink .8s infinite}
+.task button{min-height:30px;padding:0 10px;background:none;border:1px solid var(--line);color:var(--mut);font:11px var(--fm)}
+.logbox{max-height:46dvh;overflow-y:auto;font:12px/1.55 var(--fm);scrollbar-width:thin;scrollbar-color:var(--cy2) transparent}
+.ln{display:flex;gap:8px;word-break:break-word}
+.ln .ts{color:var(--mut);flex:none}.ln b{flex:none;min-width:44px;color:var(--cy)}
+.t-ERR b{color:var(--rd)}.t-NET b{color:var(--am)}.t-TOOL b,.t-AI b{color:var(--gr)}.t-STT b,.t-TTS b{color:#b69cff}.t-WX b,.t-NEWS b{color:#6fd3ff}
+.memList .m{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px dashed var(--line);font-size:15px}
+.memList button{flex:none;width:34px;min-height:34px;background:none;border:1px solid var(--line);color:var(--mut)}
+
+@media (min-width:600px){body{border-left:1px solid var(--line);border-right:1px solid var(--line)}}
+@media (max-height:620px){#clockHM{font-size:34px}.core{width:min(38vw,140px)}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important}}
+
+</style>
+</head>
+<body>
+<div id="bg" aria-hidden="true"></div>
+
+<header class="top">
+  <div class="brand">J.A.R.V.I.S<span class="beat"></span></div>
+  <div class="pills">
+    <span class="pill" id="pNet" title="Internet status">ONLINE</span>
+    <span class="pill" id="pType" title="Connection type">—</span>
+    <span class="pill" id="pBat" title="Battery">—</span>
+  </div>
+</header>
+
+<section class="clock" aria-label="Date and time">
+  <div class="time"><span id="clockHM">--:--</span><small id="clockS">:--</small><em id="clockAP"></em></div>
+  <div class="dateblock"><div id="dateDD">--/--/----</div><div id="dayName">&nbsp;</div></div>
+</section>
+
+<main id="main">
+  <!-- ===================== CORE ===================== -->
+  <section class="tab active" id="tab-core">
+    <button class="wxmini" id="wxMini" type="button" aria-label="Open weather"><span class="wxmini-ico" id="wxMiniIco">◌</span><span id="wxMiniTxt">Weather loading…</span></button>
+
+    <div class="coreWrap">
+      <button class="core s-idle" id="core" type="button" aria-label="Tap to talk to Jarvis">
+        <svg viewBox="0 0 200 200" aria-hidden="true">
+          <defs>
+            <radialGradient id="gC" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#7ff3ff" stop-opacity=".95"/><stop offset=".55" stop-color="#16b8d6" stop-opacity=".55"/><stop offset="1" stop-color="#04202c" stop-opacity=".9"/></radialGradient>
+          </defs>
+          <circle class="r r1" cx="100" cy="100" r="96"/>
+          <circle class="r r2" cx="100" cy="100" r="86"/>
+          <circle class="r r3" cx="100" cy="100" r="74"/>
+          <circle class="r r4" cx="100" cy="100" r="62"/>
+          <circle class="wave" cx="100" cy="100" r="50"/>
+          <circle class="hub" cx="100" cy="100" r="46" fill="url(#gC)"/>
+          <path class="mic" d="M100 78a9 9 0 0 1 9 9v13a9 9 0 0 1-18 0V87a9 9 0 0 1 9-9zm-16 22a16 16 0 0 0 32 0m-16 16v8m-9 0h18"/>
+        </svg>
+      </button>
+      <div class="stateLabel" id="stateLabel">STANDBY</div>
+      <div class="live" id="live" aria-live="polite"></div>
+    </div>
+
+    <div class="chips">
+      <button class="chip" id="chipLang" type="button">EN</button>
+      <button class="chip" id="chipWake" type="button">WAKE · OFF</button>
+      <button class="chip" id="chipVoice" type="button">VOICE · ON</button>
+      <button class="chip" id="chipStop" type="button">■ STOP</button>
+    </div>
+
+    <div class="launch" id="launchCard" hidden>
+      <button type="button" id="launchBtn">▶ OPEN</button>
+      <button type="button" id="launchX" aria-label="Dismiss">✕</button>
+    </div>
+
+    <div class="panel" id="sumPanel">
+      <h3><span>LIVE SUMMARY</span><span id="sumMeta">0 turns</span></h3>
+      <div id="summaryBody" class="summary">Say <b>“Hey Jarvis”</b> or tap the core and speak. The conversation summary appears here.</div>
+    </div>
+
+    <div class="panel chatPanel">
+      <h3><span>CONVERSATION</span><button class="mini" id="btnNewChat" type="button">NEW</button></h3>
+      <div class="chat" id="chat"></div>
+    </div>
+  </section>
+
+  <!-- ===================== INFO ===================== -->
+  <section class="tab" id="tab-info">
+    <div class="panel">
+      <h3><span>WEATHER</span><span id="wxStale"></span></h3>
+      <div id="wxBig" class="wxBig"><div class="muted">No weather yet. Allow location, set a home city in SETUP, or ask below.</div></div>
+      <form class="row" id="wxForm">
+        <input id="wxQ" type="text" placeholder="Weather in… (any city)" autocomplete="off" enterkeyhint="go">
+        <button class="btn" type="submit">GO</button>
+        <button class="btn ghost" type="button" id="wxHome">HOME</button>
+      </form>
+    </div>
+
+    <div class="panel">
+      <h3><span>SYSTEM</span><span id="sysDot" class="dot"></span></h3>
+      <div class="sysgrid" id="sysGrid"></div>
+      <div class="note">Browsers report “4G” for both 4G and 5G, so 5G cannot be told apart here.</div>
+    </div>
+
+    <div class="panel">
+      <h3><span>LIVE NEWS</span><span id="newsMeta"></span></h3>
+      <div class="topics" id="newsTopics"></div>
+      <div id="newsList" class="newsList"><div class="muted">Pick a topic to load headlines.</div></div>
+      <div class="row"><button class="btn" id="newsRead" type="button">▶ READ ALOUD</button><button class="btn ghost" id="newsRefresh" type="button">REFRESH</button></div>
+    </div>
+  </section>
+
+  <!-- ===================== LOGS ===================== -->
+  <section class="tab" id="tab-logs">
+    <div class="panel"><h3><span>ACTIVE TASKS</span><span id="taskCount">0</span></h3><div id="taskList" class="tasks"><div class="muted">Idle. Tasks appear here while Jarvis works, several can run at once.</div></div></div>
+    <div class="panel"><h3><span>TIMERS &amp; REMINDERS</span><span id="timerCount">0</span></h3><div id="timerList" class="tasks"><div class="muted">No timers. Try: “set a timer for 2 minutes”.</div></div></div>
+    <div class="panel"><h3><span>SYSTEM LOG</span><button class="mini" id="logClear" type="button">CLEAR</button></h3><div id="logBox" class="logbox"></div></div>
+  </section>
+
+  <!-- ===================== SETUP ===================== -->
+  <section class="tab" id="tab-set">
+    <div class="panel">
+      <h3><span>GEMINI BRAIN</span><span id="keyStatus">NO KEY</span></h3>
+      <label class="lbl" for="setKey">API key <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">get a free key</a></label>
+      <input id="setKey" type="password" autocomplete="off" placeholder="Paste Gemini API key" spellcheck="false">
+      <label class="lbl" for="setModel">Model</label>
+      <input id="setModel" type="text" autocomplete="off" spellcheck="false" placeholder="gemini-flash-latest">
+      <div class="row"><button class="btn" id="btnKeySave" type="button">SAVE</button><button class="btn ghost" id="btnKeyTest" type="button">TEST</button></div>
+      <div class="note">The key stays only on this phone and is sent only to Google. Without a key, Jarvis still does maths, time, timers, weather, news and device commands.</div>
+    </div>
+
+    <div class="panel">
+      <h3><span>LOCATION &amp; NEWS</span></h3>
+      <label class="lbl" for="setCity">Home city (for weather)</label>
+      <div class="row"><input id="setCity" type="text" placeholder="e.g. Mumbai" autocomplete="off"><button class="btn" id="btnCity" type="button">SET</button></div>
+      <button class="btn ghost wide" id="btnLoc" type="button">USE MY LOCATION</button>
+      <label class="lbl" for="setGnews">GNews key (optional, more reliable news)</label>
+      <input id="setGnews" type="password" autocomplete="off" placeholder="Optional" spellcheck="false">
+    </div>
+
+    <div class="panel">
+      <h3><span>VOICE</span></h3>
+      <label class="lbl" for="setRate">Speed <b id="rateV"></b></label><input id="setRate" type="range" min="0.7" max="1.3" step="0.05">
+      <label class="lbl" for="setPitch">English pitch <b id="pitchV"></b></label><input id="setPitch" type="range" min="0.6" max="1.4" step="0.05">
+      <label class="lbl" for="setVoiceEn">English voice</label><select id="setVoiceEn"></select>
+      <label class="lbl" for="setVoiceHi">Hindi voice</label><select id="setVoiceHi"></select>
+      <div class="row"><button class="btn" id="btnTestEn" type="button">TEST ENGLISH</button><button class="btn" id="btnTestHi" type="button">TEST हिंदी</button></div>
+      <div class="note" id="hiNote"></div>
+    </div>
+
+    <div class="panel">
+      <h3><span>OPTIONS</span></h3>
+      <label class="tg"><input type="checkbox" id="tgWake"><span></span>Wake word “Hey Jarvis” (keeps the mic open)</label>
+      <label class="tg"><input type="checkbox" id="tgAwake"><span></span>Keep screen on</label>
+      <label class="tg"><input type="checkbox" id="tg12h"><span></span>12-hour clock</label>
+      <label class="tg"><input type="checkbox" id="tgSummary"><span></span>AI conversation summary</label>
+      <label class="tg"><input type="checkbox" id="tgAuto"><span></span>Speak replies aloud</label>
+    </div>
+
+    <div class="panel">
+      <h3><span>MEMORY</span><button class="mini" id="btnMemClear" type="button">CLEAR</button></h3>
+      <div id="memList" class="memList"></div>
+      <div class="note">Say “remember that my name is …” and Jarvis keeps it here.</div>
+    </div>
+
+    <div class="panel">
+      <h3><span>APP</span></h3>
+      <button class="btn wide" id="installBtn" type="button" hidden>INSTALL TO HOME SCREEN</button>
+      <div class="note" id="installNote">Open the browser menu and choose “Add to Home screen” or “Install app”.</div>
+    </div>
+  </section>
+</main>
+
+<form class="cmdbar" id="cmdForm" autocomplete="off">
+  <input id="txt" type="text" placeholder="Type a command…" enterkeyhint="send" autocapitalize="off" spellcheck="false">
+  <button class="mic" id="micBtn" type="button" aria-label="Speak"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zm-6 9a6 6 0 0 0 12 0m-6 6v3"/></svg></button>
+  <button class="send" type="submit" aria-label="Send"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 8 6 8z"/></svg></button>
+</form>
+
+<nav class="tabs" id="tabs">
+  <button class="tabbtn active" data-tab="core" type="button">CORE</button>
+  <button class="tabbtn" data-tab="info" type="button">INFO</button>
+  <button class="tabbtn" data-tab="logs" type="button">LOGS</button>
+  <button class="tabbtn" data-tab="set" type="button">SETUP</button>
+</nav>
+
+<script>
+/* JARVIS :: offline calculator (English + Hindi). Safe parser, no eval(). */
+(function (root) {
+  'use strict';
+
+  const N = (s) => String(s).normalize('NFC');
+  const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+  class NotMath extends Error {}
+  class CalcError extends Error {}
+
+  /* ---------- number words (English + a little Hindi) ---------- */
+  const NUM_WORDS = {
+    zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9,
+    ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16,
+    seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50,
+    sixty: 60, seventy: 70, eighty: 80, ninety: 90,
+    'शून्य': 0, 'जीरो': 0, 'एक': 1, 'दो': 2, 'तीन': 3, 'चार': 4, 'पांच': 5, 'पाँच': 5,
+    'छह': 6, 'छः': 6, 'सात': 7, 'आठ': 8, 'नौ': 9, 'दस': 10,
+  };
+  const SCALE = {
+    hundred: 100, thousand: 1000, lakh: 1e5, lac: 1e5, million: 1e6, crore: 1e7, billion: 1e9,
+    'सौ': 100, 'हज़ार': 1000, 'हजार': 1000, 'लाख': 1e5, 'करोड़': 1e7,
+  };
+  const NW = {}, SC = {};
+  Object.keys(NUM_WORDS).forEach((k) => (NW[N(k)] = NUM_WORDS[k]));
+  Object.keys(SCALE).forEach((k) => (SC[N(k)] = SCALE[k]));
+
+  function wordsToNumbers(text) {
+    const toks = text.split(/\s+/).filter(Boolean);
+    const out = [];
+    let i = 0;
+    while (i < toks.length) {
+      if (has(NW, toks[i]) || has(SC, toks[i])) {
+        let total = 0, cur = 0, lastScale = false;
+        while (i < toks.length) {
+          const t = toks[i];
+          if (has(NW, t)) { cur += NW[t]; lastScale = false; i++; }
+          else if (has(SC, t)) {
+            const s = SC[t];
+            if (s === 100) cur = (cur || 1) * 100;
+            else { total += (cur || 1) * s; cur = 0; }
+            lastScale = true; i++;
+          } else if (t === 'and' && lastScale && i + 1 < toks.length && (has(NW, toks[i + 1]) || has(SC, toks[i + 1]))) {
+            i++; lastScale = false;
+          } else break;
+        }
+        out.push(String(total + cur));
+      } else { out.push(toks[i]); i++; }
+    }
+    return out.join(' ');
+  }
+
+  /* ---------- phrase tables ---------- */
+  const FILLERS = [
+    'what is', "what's", 'whats', 'how much is', 'how much', 'calculate', 'compute', 'solve', 'evaluate',
+    'find', 'tell me', 'please', 'can you', 'could you', 'jarvis', 'जार्विस', 'answer', 'result of',
+    'the value of', 'value of', 'equals', 'equal to', 'is', 'the', 'a', 'degrees', 'degree', 'डिग्री',
+    'radians', 'radian', 'kitna hota hai', 'kitne hote hain', 'kitna hota', 'kitna hai', 'kitna',
+    'batao', 'bataiye', 'nikalo', 'kya hai', 'hota hai', 'hai', 'hota',
+    'कितना होता है', 'कितने होते हैं', 'कितना होगा', 'कितना', 'बताओ', 'बताइए', 'बताइये', 'निकालो',
+    'हिसाब लगाओ', 'क्या है', 'होता है', 'होते हैं', 'है',
+  ];
+  const OPS = [
+    ['multiplied by', '*'], ['multiply by', '*'], ['multiplied', '*'], ['times', '*'], ['into', '*'],
+    ['गुणा करो', '*'], ['गुणा', '*'], ['गुना', '*'], ['इंटू', '*'], ['guna', '*'],
+    ['divided by', '/'], ['divide by', '/'], ['divided', '/'], ['over', '/'], ['by', '/'],
+    ['भाग', '/'], ['बटा', '/'], ['bhag', '/'],
+    ['plus', '+'], ['added to', '+'], ['add', '+'], ['जोड़', '+'], ['जोड़ो', '+'], ['जोड़ें', '+'],
+    ['प्लस', '+'], ['jod', '+'],
+    ['minus', '-'], ['subtracted by', '-'], ['subtract', '-'], ['less', '-'], ['घटा', '-'],
+    ['घटाओ', '-'], ['माइनस', '-'], ['ghata', '-'],
+    ['raised to the power of', '^'], ['to the power of', '^'], ['to the power', '^'], ['raised to', '^'],
+    ['power', '^'], ['घात', '^'],
+    ['modulo', ' mod '], ['remainder', ' mod '],
+  ];
+  const compile = (list) =>
+    list
+      .map(([p, r]) => [N(p), r])
+      .sort((a, b) => b[0].length - a[0].length)
+      .map(([p, r]) => [new RegExp('(?<=^|\\s)' + esc(p) + '(?=\\s|$)', 'g'), r]);
+  const FILLER_RE = compile(FILLERS.map((f) => [f, ' ']));
+  const OPS_RE = compile(OPS);
+
+  const NUM = '((?<![\\d).])-?\\d+(?:\\.\\d+)?|\\([^()]*\\))';
+
+  function normalize(text) {
+    let s = N(String(text || '')).toLowerCase().trim();
+    s = s.replace(/[०-९]/g, (c) => '०१२३४५६७८९'.indexOf(c));
+    s = s.replace(/[×✕]/g, '*').replace(/÷/g, '/').replace(/[−–—]/g, '-').replace(/\*\*/g, '^');
+    s = s.replace(/(\d),(?=\d{3}(\D|$))/g, '$1');
+    s = s.replace(/\?/g, ' ').replace(/(?<![\d)])!/g, ' ').replace(/\.(?=\s|$)/g, ' ').replace(/=\s*$/, ' ');
+    s = wordsToNumbers(s);
+    s = s.replace(/(\d+)\s*(?:point|दशमलव)\s*(\d+)/g, '$1.$2');
+
+    // percent
+    s = s.replace(new RegExp(NUM + '\\s*(?:%|percent|per cent|percentage|प्रतिशत|फीसदी|परसेंट)\\s*of\\s*', 'g'), '($1/100)*');
+    s = s.replace(new RegExp(NUM + '\\s*(?:का|की|के)\\s*' + NUM + '\\s*(?:%|percent|प्रतिशत|फीसदी|परसेंट)', 'g'), '($2/100)*$1');
+    // roots / squares / factorial / log / trig
+    s = s.replace(new RegExp('(?:cube root|cbrt|घनमूल)(?:\\s+of)?\\s*' + NUM, 'g'), 'cbrt($1)');
+    s = s.replace(new RegExp('(?:square root|sqrt|root|वर्गमूल)(?:\\s+of)?\\s*' + NUM, 'g'), 'sqrt($1)');
+    s = s.replace(new RegExp(NUM + '\\s*(?:का|की)\\s*(?:वर्गमूल|square root)', 'g'), 'sqrt($1)');
+    s = s.replace(new RegExp('square of\\s*' + NUM, 'g'), '($1^2)');
+    s = s.replace(new RegExp('cube of\\s*' + NUM, 'g'), '($1^3)');
+    s = s.replace(new RegExp(NUM + '\\s*(?:squared|का वर्ग)', 'g'), '($1^2)');
+    s = s.replace(new RegExp(NUM + '\\s*(?:cubed|का घन)', 'g'), '($1^3)');
+    s = s.replace(new RegExp('factorial(?:\\s+of)?\\s*' + NUM, 'g'), 'fact($1)');
+    s = s.replace(new RegExp(NUM + '\\s*(?:factorial|का फैक्टोरियल)', 'g'), 'fact($1)');
+    s = s.replace(new RegExp('\\b(log|ln|sin|cos|tan)(?:\\s+of)?\\s+' + NUM, 'g'), '$1($2)');
+
+    OPS_RE.forEach(([re, r]) => { s = s.replace(re, r); });
+    FILLER_RE.forEach(([re, r]) => { s = s.replace(re, r); });
+    s = s.replace(/(\d)\s*x\s*(\d)/g, '$1*$2');
+    s = s.replace(/\s*percent\s*/g, '%');
+    return s.replace(/\s+/g, ' ').trim();
+  }
+
+  /* ---------- tokenizer + parser ---------- */
+  const FUNCS = ['sqrt', 'cbrt', 'abs', 'sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'log', 'ln', 'log2',
+    'exp', 'round', 'floor', 'ceil', 'fact', 'pow', 'min', 'max'];
+  const CONSTS = { pi: Math.PI, e: Math.E, tau: Math.PI * 2 };
+
+  function tokenize(src) {
+    const toks = [];
+    const re = /\s*(?:(\d*\.?\d+)|([a-z_][a-z0-9_]*)|([-+*/^%(),!]))/gy;
+    let m, last = 0;
+    while (last < src.length && (m = re.exec(src))) {
+      last = re.lastIndex;
+      if (m[1] !== undefined) toks.push({ k: 'num', v: parseFloat(m[1]) });
+      else if (m[2] !== undefined) toks.push({ k: 'id', v: m[2] });
+      else toks.push({ k: 'op', v: m[3] });
+    }
+    if (src.slice(last).trim() !== '') throw new NotMath('bad char');
+    return toks;
+  }
+
+  class Parser {
+    constructor(src) { this.t = tokenize(src); this.i = 0; }
+    peek(o = 0) { return this.t[this.i + o]; }
+    next() { return this.t[this.i++]; }
+    isOp(tok, v) { return tok && tok.k === 'op' && tok.v === v; }
+    startsOperand(tok) {
+      return !!tok && (tok.k === 'num' || this.isOp(tok, '(') || (tok.k === 'id' && tok.v !== 'mod'));
+    }
+    parseAll() {
+      if (!this.t.length) throw new NotMath('empty');
+      const n = this.expr();
+      if (this.i < this.t.length) throw new NotMath('trailing');
+      return n;
+    }
+    expr() {
+      let l = this.term();
+      for (;;) {
+        const t = this.peek();
+        if (this.isOp(t, '+') || this.isOp(t, '-')) {
+          this.next();
+          l = { t: 'bin', op: t.v, l, r: this.term() };
+        } else return l;
+      }
+    }
+    term() {
+      let l = this.unary();
+      for (;;) {
+        const t = this.peek();
+        if (this.isOp(t, '*') || this.isOp(t, '/')) {
+          this.next();
+          l = { t: 'bin', op: t.v, l, r: this.unary() };
+        } else if (t && t.k === 'id' && t.v === 'mod') {
+          this.next();
+          l = { t: 'bin', op: 'mod', l, r: this.unary() };
+        } else if (this.isOp(t, '%') && this.startsOperand(this.peek(1))) {
+          this.next();
+          l = { t: 'bin', op: 'mod', l, r: this.unary() };
+        } else if (
+          (t && (this.isOp(t, '(') || (t.k === 'id' && t.v !== 'mod'))) ||
+          (t && t.k === 'num' && this.isOp(this.t[this.i - 1], ')'))
+        ) {
+          l = { t: 'bin', op: '*', l, r: this.unary() };
+        } else return l;
+      }
+    }
+    unary() {
+      const t = this.peek();
+      if (this.isOp(t, '-')) { this.next(); return { t: 'neg', x: this.unary() }; }
+      if (this.isOp(t, '+')) { this.next(); return this.unary(); }
+      return this.power();
+    }
+    power() {
+      const base = this.postfix();
+      if (this.isOp(this.peek(), '^')) { this.next(); return { t: 'pow', base, exp: this.unary() }; }
+      return base;
+    }
+    postfix() {
+      let n = this.primary();
+      for (;;) {
+        const t = this.peek();
+        if (this.isOp(t, '!')) { this.next(); n = { t: 'fact', x: n }; }
+        else if (this.isOp(t, '%') && !this.startsOperand(this.peek(1))) { this.next(); n = { t: 'pct', x: n }; }
+        else return n;
+      }
+    }
+    primary() {
+      const t = this.next();
+      if (!t) throw new NotMath('eof');
+      if (t.k === 'num') return { t: 'num', v: t.v };
+      if (this.isOp(t, '(')) {
+        const n = this.expr();
+        if (!this.isOp(this.next(), ')')) throw new NotMath('paren');
+        return n;
+      }
+      if (t.k === 'id') {
+        if (this.isOp(this.peek(), '(')) {
+          if (FUNCS.indexOf(t.v) < 0) throw new NotMath('fn');
+          this.next();
+          const args = [];
+          if (!this.isOp(this.peek(), ')')) {
+            args.push(this.expr());
+            while (this.isOp(this.peek(), ',')) { this.next(); args.push(this.expr()); }
+          }
+          if (!this.isOp(this.next(), ')')) throw new NotMath('paren');
+          return { t: 'fn', name: t.v, args };
+        }
+        if (has(CONSTS, t.v)) return { t: 'num', v: CONSTS[t.v] };
+      }
+      throw new NotMath('unexpected');
+    }
+  }
+
+  /* ---------- evaluator ---------- */
+  function factorial(x) {
+    if (!Number.isInteger(x) || x < 0) throw new CalcError('Factorial needs a whole number');
+    if (x > 170) throw new CalcError('Number too large');
+    let r = 1;
+    for (let i = 2; i <= x; i++) r *= i;
+    return r;
+  }
+
+  function ev(n, rad) {
+    const toRad = (x) => (rad ? x : (x * Math.PI) / 180);
+    const fromRad = (x) => (rad ? x : (x * 180) / Math.PI);
+    switch (n.t) {
+      case 'num': return n.v;
+      case 'neg': return -ev(n.x, rad);
+      case 'pct': return ev(n.x, rad) / 100;
+      case 'fact': return factorial(ev(n.x, rad));
+      case 'pow': return Math.pow(ev(n.base, rad), ev(n.exp, rad));
+      case 'bin': {
+        if ((n.op === '+' || n.op === '-') && n.r.t === 'pct') {
+          const l = ev(n.l, rad), p = ev(n.r.x, rad);
+          return n.op === '+' ? l + (l * p) / 100 : l - (l * p) / 100;
+        }
+        const a = ev(n.l, rad), b = ev(n.r, rad);
+        switch (n.op) {
+          case '+': return a + b;
+          case '-': return a - b;
+          case '*': return a * b;
+          case '/': if (b === 0) throw new CalcError('Cannot divide by zero'); return a / b;
+          case 'mod': if (b === 0) throw new CalcError('Cannot divide by zero'); return a % b;
+        }
+        break;
+      }
+      case 'fn': {
+        const a = n.args.map((x) => ev(x, rad));
+        const x = a[0];
+        switch (n.name) {
+          case 'sqrt': if (x < 0) throw new CalcError('No real square root of a negative number'); return Math.sqrt(x);
+          case 'cbrt': return Math.cbrt(x);
+          case 'abs': return Math.abs(x);
+          case 'sin': return Math.sin(toRad(x));
+          case 'cos': return Math.cos(toRad(x));
+          case 'tan': {
+            if (Math.abs(Math.cos(toRad(x))) < 1e-12) throw new CalcError('Tangent is undefined here');
+            return Math.tan(toRad(x));
+          }
+          case 'asin': return fromRad(Math.asin(x));
+          case 'acos': return fromRad(Math.acos(x));
+          case 'atan': return fromRad(Math.atan(x));
+          case 'log': if (x <= 0) throw new CalcError('Log needs a positive number'); return Math.log10(x);
+          case 'ln': if (x <= 0) throw new CalcError('Log needs a positive number'); return Math.log(x);
+          case 'log2': if (x <= 0) throw new CalcError('Log needs a positive number'); return Math.log2(x);
+          case 'exp': return Math.exp(x);
+          case 'round': return a.length > 1 ? Number(x.toFixed(Math.max(0, Math.min(10, a[1])))) : Math.round(x);
+          case 'floor': return Math.floor(x);
+          case 'ceil': return Math.ceil(x);
+          case 'fact': return factorial(x);
+          case 'pow': return Math.pow(a[0], a[1]);
+          case 'min': return Math.min(...a);
+          case 'max': return Math.max(...a);
+        }
+      }
+    }
+    throw new CalcError('Unsupported expression');
+  }
+
+  /* ---------- formatting ---------- */
+  function fmt(v) {
+    const r = parseFloat(v.toPrecision(12));
+    if (Math.abs(r) >= 1e15 || (r !== 0 && Math.abs(r) < 1e-9)) return r.toExponential(6).replace(/\.?0+e/, 'e');
+    return String(r);
+  }
+  function pretty(v) {
+    const s = fmt(v);
+    if (/e/.test(s)) return s;
+    const [i, d] = s.split('.');
+    const neg = i[0] === '-';
+    const digits = neg ? i.slice(1) : i;
+    const g = digits.length > 3
+      ? digits.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ',') + ',' + digits.slice(-3)
+      : digits;
+    return (neg ? '-' : '') + g + (d ? '.' + d : '');
+  }
+
+  /* ---------- public API ---------- */
+  function solve(text) {
+    const raw = String(text || '');
+    const rad = /radian/i.test(raw);
+    const norm = normalize(raw);
+    if (!norm || !/\d/.test(norm)) return null;
+    let ast;
+    try { ast = new Parser(norm).parseAll(); }
+    catch (e) { if (e instanceof NotMath) return null; throw e; }
+    if (ast.t === 'num' || (ast.t === 'neg' && ast.x.t === 'num')) return null; // bare number
+    try {
+      const v = ev(ast, rad);
+      if (!isFinite(v)) return { ok: false, error: 'Result is not a real number', expr: norm };
+      return { ok: true, expr: norm, value: v, display: pretty(v), plain: fmt(v) };
+    } catch (e) {
+      if (e instanceof CalcError) return { ok: false, error: e.message, expr: norm };
+      throw e;
+    }
+  }
+
+  function evaluate(expression) {
+    const r = solve(expression);
+    return r || { ok: false, error: 'Could not understand that expression' };
+  }
+
+  /* ---------- unit conversion ---------- */
+  const U = {};
+  const addUnits = (kind, base, names, factor) => names.forEach((n) => (U[N(n)] = { kind, f: factor, base }));
+  addUnits('len', 'm', ['m', 'meter', 'meters', 'metre', 'metres', 'मीटर'], 1);
+  addUnits('len', 'm', ['km', 'kms', 'kilometer', 'kilometers', 'kilometre', 'kilometres', 'किलोमीटर'], 1000);
+  addUnits('len', 'm', ['cm', 'centimeter', 'centimeters', 'centimetre', 'centimetres'], 0.01);
+  addUnits('len', 'm', ['mm', 'millimeter', 'millimeters'], 0.001);
+  addUnits('len', 'm', ['mile', 'miles', 'mi', 'मील'], 1609.344);
+  addUnits('len', 'm', ['ft', 'foot', 'feet', 'फुट'], 0.3048);
+  addUnits('len', 'm', ['inch', 'inches', 'इंच'], 0.0254);
+  addUnits('len', 'm', ['yard', 'yards', 'yd'], 0.9144);
+  addUnits('mass', 'kg', ['kg', 'kgs', 'kilogram', 'kilograms', 'kilo', 'kilos', 'किलो', 'किलोग्राम'], 1);
+  addUnits('mass', 'kg', ['g', 'gram', 'grams', 'ग्राम'], 0.001);
+  addUnits('mass', 'kg', ['lb', 'lbs', 'pound', 'pounds'], 0.45359237);
+  addUnits('mass', 'kg', ['oz', 'ounce', 'ounces'], 0.0283495);
+  addUnits('vol', 'l', ['l', 'litre', 'litres', 'liter', 'liters', 'लीटर'], 1);
+  addUnits('vol', 'l', ['ml', 'millilitre', 'milliliter', 'milliliters'], 0.001);
+  addUnits('vol', 'l', ['gallon', 'gallons', 'gal'], 3.78541);
+  const TEMP = { c: 'c', celsius: 'c', centigrade: 'c', f: 'f', fahrenheit: 'f', k: 'k', kelvin: 'k' };
+
+  function convertUnits(text) {
+    const s = N(String(text || '')).toLowerCase().replace(/degrees?|डिग्री/g, ' ').replace(/\s+/g, ' ');
+    const m = s.match(/(-?\d+(?:\.\d+)?)\s*([a-zऀ-ॿ]+)\s+(?:to|in|into|me|में)\s+([a-zऀ-ॿ]+)/);
+    if (!m) return null;
+    const v = parseFloat(m[1]), a = m[2], b = m[3];
+    if (has(TEMP, a) && has(TEMP, b)) {
+      const from = TEMP[a], to = TEMP[b];
+      const c = from === 'c' ? v : from === 'f' ? ((v - 32) * 5) / 9 : v - 273.15;
+      const out = to === 'c' ? c : to === 'f' ? (c * 9) / 5 + 32 : c + 273.15;
+      return { ok: true, value: out, plain: fmt(out), text: fmt(v) + ' ' + a + ' = ' + fmt(out) + ' ' + b };
+    }
+    if (has(U, a) && has(U, b) && U[a].kind === U[b].kind) {
+      const out = (v * U[a].f) / U[b].f;
+      return { ok: true, value: out, plain: fmt(out), text: fmt(v) + ' ' + a + ' = ' + fmt(out) + ' ' + b };
+    }
+    return null;
+  }
+
+  const api = { normalize, solve, evaluate, convertUnits, fmt, pretty, wordsToNumbers };
+  root.JarvisCalc = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* JARVIS :: core helpers — storage, event bus, logging, language, date/time speech */
+(function (root) {
+  'use strict';
+  const J = (root.J = root.J || {});
+  J.calc = root.JarvisCalc;
+
+  /* ---------- storage (never throws) ---------- */
+  J.store = {
+    get(k, d) {
+      try { const v = localStorage.getItem('jv_' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; }
+    },
+    set(k, v) { try { localStorage.setItem('jv_' + k, JSON.stringify(v)); } catch (e) { /* ignore */ } },
+    del(k) { try { localStorage.removeItem('jv_' + k); } catch (e) { /* ignore */ } },
+  };
+
+  /* ---------- tiny event bus ---------- */
+  const handlers = {};
+  J.on = (ev, fn) => { (handlers[ev] = handlers[ev] || []).push(fn); };
+  J.emit = (ev, data) => {
+    (handlers[ev] || []).forEach((fn) => { try { fn(data); } catch (e) { console.error(e); } });
+  };
+  J.log = (type, msg) => J.emit('log', { type, msg: String(msg), t: Date.now() });
+
+  /* ---------- misc helpers ---------- */
+  J.sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  J.uid = () => Math.random().toString(36).slice(2, 9);
+  J.pad2 = (n) => String(n).padStart(2, '0');
+  J.fmtDate = (d) => J.pad2(d.getDate()) + '/' + J.pad2(d.getMonth() + 1) + '/' + d.getFullYear(); // DD/MM/YYYY
+  J.timeoutSignal = (ms) => {
+    const c = new AbortController();
+    setTimeout(() => c.abort(), ms);
+    return c.signal;
+  };
+  J.fetchJSON = async (url, opts, ms) => {
+    const res = await fetch(url, Object.assign({ signal: J.timeoutSignal(ms || 12000) }, opts || {}));
+    if (!res.ok) {
+      const e = new Error('HTTP ' + res.status);
+      e.status = res.status;
+      try { e.body = await res.text(); } catch (x) { /* ignore */ }
+      throw e;
+    }
+    return res.json();
+  };
+
+  /* ---------- language: 'en' | 'hi' ---------- */
+  J.getLang = () => J.store.get('lang', 'en');
+  J.setLang = (l) => { J.store.set('lang', l === 'hi' ? 'hi' : 'en'); J.emit('lang', J.getLang()); };
+  J.L = (en, hi) => (J.getLang() === 'hi' && hi ? hi : en);
+  J.isHindi = (text) => {
+    const dev = (String(text).match(/[ऀ-ॿ]/g) || []).length;
+    const lat = (String(text).match(/[A-Za-z]/g) || []).length;
+    return dev > 0 && dev >= lat * 0.4;
+  };
+
+  /* ---------- text cleaning for speech ---------- */
+  J.cleanForSpeech = (t) =>
+    String(t || '')
+      .replace(/```[\s\S]*?```/g, ' ')
+      .replace(/https?:\/\/\S+/g, ' ')
+      .replace(/[*_#`>~|]+/g, ' ')
+      .replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}]/gu, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+  /* ---------- date / time in words ---------- */
+  const HI_MONTHS = ['जनवरी', 'फ़रवरी', 'मार्च', 'अप्रैल', 'मई', 'जून', 'जुलाई', 'अगस्त', 'सितंबर', 'अक्टूबर', 'नवंबर', 'दिसंबर'];
+  const HI_DAYS = ['रविवार', 'सोमवार', 'मंगलवार', 'बुधवार', 'गुरुवार', 'शुक्रवार', 'शनिवार'];
+  const EN_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const EN_DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  J.dayName = (d, hi) => (hi ? HI_DAYS : EN_DAYS)[d.getDay()];
+
+  J.speakTime = (d, lang) => {
+    d = d || new Date();
+    const h = d.getHours(), m = d.getMinutes();
+    const h12 = h % 12 === 0 ? 12 : h % 12;
+    if (lang === 'hi') {
+      const per = h >= 4 && h < 12 ? 'सुबह' : h >= 12 && h < 16 ? 'दोपहर' : h >= 16 && h < 19 ? 'शाम' : 'रात';
+      return m ? 'अभी ' + per + ' के ' + h12 + ' बजकर ' + m + ' मिनट हुए हैं' : 'अभी ' + per + ' के ' + h12 + ' बजे हैं';
+    }
+    return 'It is ' + h12 + ':' + J.pad2(m) + ' ' + (h < 12 ? 'AM' : 'PM');
+  };
+  J.speakDate = (d, lang) => {
+    d = d || new Date();
+    if (lang === 'hi') return 'आज ' + HI_DAYS[d.getDay()] + ' है, ' + d.getDate() + ' ' + HI_MONTHS[d.getMonth()] + ' ' + d.getFullYear();
+    return 'Today is ' + EN_DAYS[d.getDay()] + ', ' + d.getDate() + ' ' + EN_MONTHS[d.getMonth()] + ' ' + d.getFullYear();
+  };
+  J.nowStamp = (d) => {
+    d = d || new Date();
+    return EN_DAYS[d.getDay()] + ' ' + J.fmtDate(d) + ' ' + J.pad2(d.getHours()) + ':' + J.pad2(d.getMinutes()) +
+      ' (' + (Intl.DateTimeFormat().resolvedOptions().timeZone || 'local time') + ')';
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* JARVIS :: system layer — network, battery, wake lock, flashlight, app launch, alarm sound */
+(function (root) {
+  'use strict';
+  const J = root.J;
+
+  /* ---------- network ---------- */
+  const net = { online: typeof navigator !== 'undefined' ? navigator.onLine : true, checked: false };
+  const conn = () => navigator.connection || navigator.mozConnection || navigator.webkitConnection || null;
+
+  J.netInfo = function () {
+    const c = conn();
+    const o = { online: net.online, type: 'unknown', effective: '', downlink: null, rtt: null, label: '', detail: '' };
+    if (c) {
+      o.type = c.type || 'unknown';
+      o.effective = c.effectiveType || '';
+      o.downlink = typeof c.downlink === 'number' ? c.downlink : null;
+      o.rtt = typeof c.rtt === 'number' ? c.rtt : null;
+    }
+    if (!net.online) o.label = 'NO NET';
+    else if (o.type === 'wifi') o.label = 'WI-FI';
+    else if (o.type === 'ethernet') o.label = 'LAN';
+    else if (o.effective === '4g') o.label = o.type === 'cellular' ? '4G/5G' : '4G'; // browsers cannot tell 4G from 5G
+    else if (o.effective === '3g') o.label = '3G';
+    else if (o.effective === '2g' || o.effective === 'slow-2g') o.label = '2G';
+    else o.label = 'ONLINE';
+    o.detail = o.online
+      ? [o.label, o.downlink != null ? o.downlink + ' Mbps' : '', o.rtt != null ? o.rtt + ' ms' : ''].filter(Boolean).join(' · ')
+      : 'Offline';
+    return o;
+  };
+  J.isOnline = () => net.online;
+
+  function setOnline(ok) {
+    if (ok !== net.online || !net.checked) {
+      net.online = ok;
+      net.checked = true;
+      J.log('NET', ok ? 'Internet connected' : 'Internet lost — offline mode');
+    }
+    J.emit('net', J.netInfo());
+  }
+  J.netCheck = async function () {
+    let ok = false;
+    if (navigator.onLine !== false) {
+      try {
+        await fetch('https://www.gstatic.com/generate_204', { mode: 'no-cors', cache: 'no-store', signal: J.timeoutSignal(5000) });
+        ok = true;
+      } catch (e) { ok = false; }
+    }
+    setOnline(ok);
+    return ok;
+  };
+  root.addEventListener('online', () => J.netCheck());
+  root.addEventListener('offline', () => setOnline(false));
+  if (conn() && conn().addEventListener) conn().addEventListener('change', () => J.emit('net', J.netInfo()));
+  setInterval(() => J.netCheck(), 20000);
+
+  /* ---------- battery ---------- */
+  J.battery = async function () {
+    try {
+      if (!navigator.getBattery) return null;
+      const b = await navigator.getBattery();
+      return { level: Math.round(b.level * 100), charging: !!b.charging };
+    } catch (e) { return null; }
+  };
+  (async function () {
+    try {
+      if (!navigator.getBattery) return;
+      const b = await navigator.getBattery();
+      const push = () => J.emit('battery', { level: Math.round(b.level * 100), charging: !!b.charging });
+      ['levelchange', 'chargingchange'].forEach((ev) => b.addEventListener(ev, push));
+      push();
+    } catch (e) { /* unsupported */ }
+  })();
+
+  /* ---------- screen wake lock ---------- */
+  let wl = null;
+  J.wakeLock = {
+    async on() {
+      try {
+        wl = await navigator.wakeLock.request('screen');
+        J.store.set('awake', true);
+        J.log('SYS', 'Screen will stay on');
+        return true;
+      } catch (e) { return false; }
+    },
+    off() {
+      try { if (wl) wl.release(); } catch (e) { /* ignore */ }
+      wl = null;
+      J.store.set('awake', false);
+      J.log('SYS', 'Screen may sleep again');
+    },
+    active: () => !!wl,
+  };
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && J.store.get('awake', false)) J.wakeLock.on();
+  });
+
+  /* ---------- alarm sound ---------- */
+  let ac = null;
+  J.unlockAudio = function () {
+    try {
+      const AC = root.AudioContext || root.webkitAudioContext;
+      if (!AC) return;
+      if (!ac) ac = new AC();
+      if (ac.state === 'suspended') ac.resume();
+    } catch (e) { /* ignore */ }
+  };
+  J.beep = function (pattern) {
+    try {
+      J.unlockAudio();
+      if (!ac) return;
+      let t = ac.currentTime + 0.02;
+      (pattern || [[880, 0.16], [0, 0.08], [880, 0.16], [0, 0.08], [1175, 0.3]]).forEach(([f, d]) => {
+        if (f) {
+          const o = ac.createOscillator(), g = ac.createGain();
+          o.type = 'sine'; o.frequency.value = f;
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.exponentialRampToValueAtTime(0.35, t + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+          o.connect(g); g.connect(ac.destination);
+          o.start(t); o.stop(t + d + 0.02);
+        }
+        t += d;
+      });
+    } catch (e) { /* ignore */ }
+  };
+
+  /* ---------- flashlight (camera torch) ---------- */
+  let torchTrack = null, torchVideo = null;
+  async function torch(on) {
+    if (!on) {
+      if (torchTrack) {
+        try { await torchTrack.applyConstraints({ advanced: [{ torch: false }] }); } catch (e) { /* ignore */ }
+        torchTrack.stop();
+      }
+      if (torchVideo) { torchVideo.srcObject = null; torchVideo.remove(); }
+      torchTrack = torchVideo = null;
+      return { ok: true, message: 'Flashlight is off' };
+    }
+    if (torchTrack) return { ok: true, message: 'Flashlight is already on' };
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      return { ok: false, error: 'Camera access is not available here, so the flashlight cannot be used' };
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } } });
+      const track = stream.getVideoTracks()[0];
+      const caps = track.getCapabilities ? track.getCapabilities() : {};
+      if (!('torch' in caps)) {
+        track.stop();
+        return { ok: false, error: 'This phone or browser does not allow flashlight control from a web app' };
+      }
+      torchVideo = document.createElement('video');
+      torchVideo.setAttribute('playsinline', ''); torchVideo.muted = true;
+      torchVideo.style.cssText = 'position:fixed;width:1px;height:1px;opacity:0;pointer-events:none';
+      torchVideo.srcObject = stream;
+      document.body.appendChild(torchVideo);
+      try { await torchVideo.play(); } catch (e) { /* ignore */ }
+      await track.applyConstraints({ advanced: [{ torch: true }] });
+      torchTrack = track;
+      return { ok: true, message: 'Flashlight is on' };
+    } catch (e) {
+      return { ok: false, error: 'Could not turn on the flashlight (' + (e && e.name ? e.name : 'error') + '). Camera permission is needed.' };
+    }
+  }
+
+  /* ---------- launching apps / links ---------- */
+  J.launch = function (url, label) {
+    J.emit('launch', { url, label: label || 'OPEN' }); // UI shows a tap button as a reliable fallback
+    try {
+      const a = document.createElement('a');
+      a.href = url;
+      if (!/^(tel|sms|mailto|intent|phonepe|tez|paytmmp):/.test(url)) { a.target = '_blank'; a.rel = 'noopener'; }
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    } catch (e) { /* the tap button remains */ }
+  };
+
+  const APPS = {
+    whatsapp: 'https://wa.me/', youtube: 'https://www.youtube.com/', instagram: 'https://www.instagram.com/',
+    facebook: 'https://www.facebook.com/', telegram: 'https://t.me/', twitter: 'https://x.com/',
+    gmail: 'mailto:', email: 'mailto:', maps: 'https://www.google.com/maps', chrome: 'https://www.google.com/',
+    spotify: 'https://open.spotify.com/', linkedin: 'https://www.linkedin.com/', amazon: 'https://www.amazon.in/',
+    flipkart: 'https://www.flipkart.com/', netflix: 'https://www.netflix.com/', snapchat: 'https://www.snapchat.com/',
+    phonepe: 'phonepe://', gpay: 'tez://', paytm: 'paytmmp://', phone: 'tel:', messages: 'sms:',
+  };
+  const ALIAS = {
+    'व्हाट्सएप': 'whatsapp', 'व्हाट्सऐप': 'whatsapp', 'व्हाट्स एप': 'whatsapp', 'whats app': 'whatsapp', 'wa': 'whatsapp',
+    'यूट्यूब': 'youtube', 'yt': 'youtube', 'you tube': 'youtube', 'इंस्टाग्राम': 'instagram', 'insta': 'instagram',
+    'फेसबुक': 'facebook', 'fb': 'facebook', 'टेलीग्राम': 'telegram', 'x': 'twitter', 'ट्विटर': 'twitter',
+    'जीमेल': 'gmail', 'mail': 'gmail', 'मैप्स': 'maps', 'map': 'maps', 'google maps': 'maps', 'गूगल मैप्स': 'maps',
+    'क्रोम': 'chrome', 'browser': 'chrome', 'स्पॉटिफाई': 'spotify', 'अमेज़न': 'amazon', 'फ्लिपकार्ट': 'flipkart',
+    'नेटफ्लिक्स': 'netflix', 'फोनपे': 'phonepe', 'phone pe': 'phonepe', 'google pay': 'gpay', 'googlepay': 'gpay',
+    'g pay': 'gpay', 'जीपे': 'gpay', 'पेटीएम': 'paytm', 'dialer': 'phone', 'dial': 'phone', 'call': 'phone',
+    'sms': 'messages', 'message': 'messages', 'messaging': 'messages', 'text': 'messages',
+  };
+  J.appNames = Object.keys(APPS);
+
+  function openApp(name) {
+    let k = String(name || '').toLowerCase().replace(/\b(the|app|open)\b/g, '').replace(/ऐप|एप/g, '').trim();
+    if (ALIAS[k]) k = ALIAS[k];
+    else if (ALIAS[String(name || '').toLowerCase().trim()]) k = ALIAS[String(name).toLowerCase().trim()];
+    if (!APPS[k]) return { ok: false, error: 'I cannot open "' + name + '". Apps I can open: ' + J.appNames.join(', ') };
+    J.launch(APPS[k], 'OPEN ' + k.toUpperCase());
+    return { ok: true, app: k, message: 'Opening ' + k + '. If it does not open by itself, tap the OPEN button on screen.' };
+  }
+
+  /* ---------- device control (the tool Gemini calls) ---------- */
+  const enc = encodeURIComponent;
+  const digits = (s) => String(s || '').replace(/[^\d+]/g, '');
+  const UNSUPPORTED = {
+    brightness: 'screen brightness', volume: 'phone volume', wifi: 'Wi-Fi', bluetooth: 'Bluetooth',
+    airplane_mode: 'airplane mode', hotspot: 'hotspot', mobile_data: 'mobile data', do_not_disturb: 'Do Not Disturb',
+    screenshot: 'screenshots', lock_screen: 'the lock screen', power_off: 'power off',
+  };
+  J.deviceActions = [
+    'flashlight_on', 'flashlight_off', 'flashlight_toggle', 'vibrate', 'open_app', 'open_url', 'call',
+    'send_sms', 'send_whatsapp', 'send_email', 'navigate', 'show_map', 'play_youtube', 'web_search',
+    'keep_screen_on', 'allow_screen_sleep', 'fullscreen_on', 'fullscreen_off', 'copy_text',
+    'brightness', 'volume', 'wifi', 'bluetooth', 'airplane_mode', 'hotspot', 'mobile_data', 'do_not_disturb',
+  ];
+
+  J.deviceControl = async function (args) {
+    const a = String((args && args.action) || '').toLowerCase();
+    const target = args && args.target != null ? String(args.target) : '';
+    const value = args && args.value != null ? String(args.value) : '';
+    switch (a) {
+      case 'flashlight_on': return torch(true);
+      case 'flashlight_off': return torch(false);
+      case 'flashlight_toggle': return torch(!torchTrack);
+      case 'vibrate': {
+        const ms = Math.max(50, Math.min(3000, parseInt(value || target, 10) || 400));
+        const ok = navigator.vibrate ? navigator.vibrate(ms) : false;
+        return ok ? { ok: true, message: 'Vibrated for ' + ms + ' milliseconds' } : { ok: false, error: 'Vibration is not supported on this device or browser' };
+      }
+      case 'open_app': return openApp(target);
+      case 'open_url': {
+        if (!target) return { ok: false, error: 'No link given' };
+        const url = /^https?:\/\//i.test(target) ? target : 'https://' + target;
+        J.launch(url, 'OPEN LINK');
+        return { ok: true, message: 'Opening ' + url };
+      }
+      case 'call': {
+        const n = digits(target);
+        if (!n) return { ok: false, error: 'I need a phone number. A web app cannot read your contact list.' };
+        J.launch('tel:' + n, 'CALL ' + n);
+        return { ok: true, message: 'Ready to call ' + n + '. Tap the CALL button if the dialer does not open.' };
+      }
+      case 'send_sms': {
+        const n = digits(target);
+        if (!n) return { ok: false, error: 'I need a phone number for the SMS' };
+        J.launch('sms:' + n + (value ? '?body=' + enc(value) : ''), 'SMS ' + n);
+        return { ok: true, message: 'SMS ready for ' + n + '. Tap SEND in your messages app.' };
+      }
+      case 'send_whatsapp': {
+        const n = digits(target).replace(/^\+/, '');
+        J.launch('https://wa.me/' + n + (value ? '?text=' + enc(value) : ''), 'WHATSAPP');
+        return { ok: true, message: n ? 'WhatsApp message ready for ' + n + '. Tap send inside WhatsApp.' : 'WhatsApp is open with your message; pick a contact.' };
+      }
+      case 'send_email':
+        J.launch('mailto:' + target + (value ? '?body=' + enc(value) : ''), 'EMAIL');
+        return { ok: true, message: 'Email draft ready. Tap send in your mail app.' };
+      case 'navigate':
+        J.launch('https://www.google.com/maps/dir/?api=1&destination=' + enc(target), 'NAVIGATE');
+        return { ok: true, message: 'Opening directions to ' + target };
+      case 'show_map':
+        J.launch('https://www.google.com/maps/search/?api=1&query=' + enc(target), 'MAP');
+        return { ok: true, message: 'Showing ' + target + ' on the map' };
+      case 'play_youtube':
+        J.launch('https://www.youtube.com/results?search_query=' + enc(target), 'YOUTUBE');
+        return { ok: true, message: 'Searching YouTube for ' + target };
+      case 'web_search':
+        J.launch('https://www.google.com/search?q=' + enc(target), 'SEARCH');
+        return { ok: true, message: 'Opening Google results for ' + target };
+      case 'keep_screen_on': {
+        const ok = await J.wakeLock.on();
+        return ok ? { ok: true, message: 'The screen will stay on while Jarvis is open' } : { ok: false, error: 'Screen wake lock is not supported here' };
+      }
+      case 'allow_screen_sleep': J.wakeLock.off(); return { ok: true, message: 'The screen can sleep normally now' };
+      case 'fullscreen_on':
+        try { await document.documentElement.requestFullscreen(); return { ok: true, message: 'Fullscreen on' }; }
+        catch (e) { return { ok: false, error: 'Fullscreen needs a screen tap first. Install the app to home screen for fullscreen.' }; }
+      case 'fullscreen_off':
+        try { if (document.fullscreenElement) await document.exitFullscreen(); return { ok: true, message: 'Fullscreen off' }; }
+        catch (e) { return { ok: false, error: 'Could not exit fullscreen' }; }
+      case 'copy_text':
+        try { await navigator.clipboard.writeText(value || target); return { ok: true, message: 'Copied to clipboard' }; }
+        catch (e) { return { ok: false, error: 'Clipboard access was blocked' }; }
+      default:
+        if (UNSUPPORTED[a]) {
+          return { ok: false, error: 'A web app is not allowed to change ' + UNSUPPORTED[a] + '. That needs the Termux upgrade.' };
+        }
+        return { ok: false, error: 'Unknown device action: ' + a };
+    }
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* JARVIS :: services — location, weather (Open-Meteo), news, timers/reminders, memory */
+(function (root) {
+  'use strict';
+  const J = root.J;
+  const enc = encodeURIComponent;
+  const rnd = (x) => (typeof x === 'number' ? Math.round(x) : null);
+
+  /* =============== LOCATION =============== */
+  const geo = (ms) => new Promise((res, rej) => {
+    if (!navigator.geolocation) return rej(new Error('no geolocation'));
+    navigator.geolocation.getCurrentPosition((p) => res(p.coords), rej, { timeout: ms || 10000, maximumAge: 600000 });
+  });
+
+  async function geocode(name) {
+    const parts = String(name).split(',').map((s) => s.trim()).filter(Boolean);
+    const url = 'https://geocoding-api.open-meteo.com/v1/search?name=' + enc(parts[0]) + '&count=5&language=en&format=json';
+    const j = await J.fetchJSON(url);
+    const r = j && j.results;
+    if (!r || !r.length) return null;
+    let pick = r[0];
+    if (parts[1]) {
+      const q = parts[1].toLowerCase();
+      pick = r.find((x) => (x.country || '').toLowerCase().includes(q) || (x.admin1 || '').toLowerCase().includes(q)) || r[0];
+    }
+    return { lat: pick.latitude, lon: pick.longitude, name: pick.name, region: pick.admin1 || '', country: pick.country || '' };
+  }
+
+  async function detectLocation() {
+    try {
+      const c = await geo();
+      let name = 'Your location', region = '', country = '';
+      try {
+        const g = await J.fetchJSON('https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=' + c.latitude + '&longitude=' + c.longitude + '&localityLanguage=en', null, 8000);
+        name = g.city || g.locality || g.principalSubdivision || name;
+        region = g.principalSubdivision || '';
+        country = g.countryName || '';
+      } catch (e) { /* name stays generic */ }
+      const loc = { lat: c.latitude, lon: c.longitude, name, region, country, auto: true };
+      J.store.set('home', loc);
+      J.log('SYS', 'Location set: ' + name);
+      return loc;
+    } catch (e) {
+      J.log('SYS', 'Location unavailable (' + (e && e.message ? e.message : 'denied') + ')');
+      return null;
+    }
+  }
+
+  J.location = {
+    home: () => J.store.get('home', null),
+    detect: detectLocation,
+    async setCity(city) {
+      const loc = await geocode(city);
+      if (!loc) return null;
+      J.store.set('home', loc);
+      return loc;
+    },
+  };
+
+  /* =============== WEATHER =============== */
+  const WMO = (function () {
+    const m = {};
+    const add = (codes, en, hi, icon) => codes.forEach((c) => (m[c] = { en, hi, icon }));
+    add([0], 'Clear sky', 'साफ़ आसमान', '☀');
+    add([1], 'Mostly clear', 'ज़्यादातर साफ़', '☀');
+    add([2], 'Partly cloudy', 'आंशिक बादल', '☁');
+    add([3], 'Overcast', 'बादल छाए हैं', '☁');
+    add([45, 48], 'Fog', 'कोहरा', '≋');
+    add([51, 53, 55], 'Drizzle', 'हल्की फुहार', '☂');
+    add([56, 57], 'Freezing drizzle', 'ठंडी फुहार', '☂');
+    add([61], 'Light rain', 'हल्की बारिश', '☂');
+    add([63], 'Rain', 'बारिश', '☂');
+    add([65], 'Heavy rain', 'तेज़ बारिश', '☂');
+    add([66, 67], 'Freezing rain', 'जमने वाली बारिश', '☂');
+    add([71, 73, 75, 77], 'Snow', 'बर्फ़बारी', '❄');
+    add([80, 81], 'Rain showers', 'बारिश की बौछारें', '☂');
+    add([82], 'Violent showers', 'तेज़ बौछारें', '☂');
+    add([85, 86], 'Snow showers', 'बर्फ़ की बौछारें', '❄');
+    add([95], 'Thunderstorm', 'आंधी-तूफ़ान', '⚡');
+    add([96, 99], 'Thunderstorm with hail', 'ओलों के साथ तूफ़ान', '⚡');
+    return (c) => m[c] || { en: 'Unknown', hi: 'अज्ञात', icon: '•' };
+  })();
+  J.wmo = WMO;
+
+  function shapeWeather(raw, loc, stale) {
+    const c = raw.current || {}, d = raw.daily || {};
+    const w = WMO(c.weather_code);
+    const forecast = (d.time || []).slice(1, 4).map((t, i) => {
+      const dt = new Date(t + 'T12:00:00');
+      const fw = WMO((d.weather_code || [])[i + 1]);
+      return {
+        date: J.fmtDate(dt), day: J.dayName(dt, false).slice(0, 3), max: rnd((d.temperature_2m_max || [])[i + 1]),
+        min: rnd((d.temperature_2m_min || [])[i + 1]), condition: fw.en, condition_hi: fw.hi, icon: fw.icon,
+        rain_chance: (d.precipitation_probability_max || [])[i + 1],
+      };
+    });
+    return {
+      ok: true, place: loc.name, region: loc.region, country: loc.country,
+      temp_c: rnd(c.temperature_2m), feels_like_c: rnd(c.apparent_temperature), humidity_pct: c.relative_humidity_2m,
+      wind_kmh: rnd(c.wind_speed_10m), rain_mm: c.precipitation, is_day: c.is_day === 1,
+      condition: w.en, condition_hi: w.hi, icon: w.icon,
+      today: { max: rnd((d.temperature_2m_max || [])[0]), min: rnd((d.temperature_2m_min || [])[0]), rain_chance_pct: (d.precipitation_probability_max || [])[0] },
+      forecast, stale: stale ? new Date(stale).toLocaleString() : false,
+    };
+  }
+
+  J.weather = {
+    async get(place) {
+      let loc;
+      if (place && String(place).trim()) {
+        try { loc = await geocode(String(place).trim()); }
+        catch (e) { return { ok: false, error: J.isOnline() ? 'Place lookup failed' : 'You are offline, so I cannot look up that place' }; }
+        if (!loc) return { ok: false, error: 'I could not find a place called "' + place + '"' };
+      } else {
+        loc = J.location.home() || (await detectLocation());
+        if (!loc) return { ok: false, error: 'No home location yet. Set a home city in Settings or allow location access.' };
+      }
+      const key = 'wx_' + loc.lat.toFixed(2) + ',' + loc.lon.toFixed(2);
+      const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + loc.lat + '&longitude=' + loc.lon +
+        '&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m,precipitation' +
+        '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=4';
+      let raw, stale = false;
+      try {
+        raw = await J.fetchJSON(url);
+        J.store.set(key, { t: Date.now(), raw });
+      } catch (e) {
+        const cached = J.store.get(key, null);
+        if (!cached) return { ok: false, error: 'Weather service is not reachable' + (J.isOnline() ? '' : ' (you are offline)') };
+        raw = cached.raw; stale = cached.t;
+      }
+      const out = shapeWeather(raw, loc, stale);
+      J.emit('weather', { data: out, home: !place });
+      J.log('WX', out.place + ' ' + out.temp_c + '°C ' + out.condition + (stale ? ' (cached)' : ''));
+      return out;
+    },
+    speak(w) {
+      if (!w || !w.ok) return w && w.error ? w.error : J.L('Weather is unavailable', 'मौसम की जानकारी उपलब्ध नहीं है');
+      if (J.getLang() === 'hi') {
+        return w.place + ' में अभी तापमान ' + w.temp_c + ' डिग्री है, ' + w.condition_hi + '। महसूस ' + w.feels_like_c +
+          ' डिग्री हो रहा है, नमी ' + w.humidity_pct + ' प्रतिशत और हवा ' + w.wind_kmh + ' किलोमीटर प्रति घंटा। आज ' +
+          w.today.min + ' से ' + w.today.max + ' डिग्री रहेगा।';
+      }
+      return 'In ' + w.place + ' it is ' + w.temp_c + ' degrees, ' + w.condition.toLowerCase() + '. Feels like ' + w.feels_like_c +
+        ', humidity ' + w.humidity_pct + ' percent, wind ' + w.wind_kmh + ' kilometres per hour. Today ranges from ' +
+        w.today.min + ' to ' + w.today.max + ' degrees.';
+    },
+  };
+
+  /* =============== NEWS =============== */
+  const TOPICS = { top: '', india: 'NATION', world: 'WORLD', business: 'BUSINESS', technology: 'TECHNOLOGY', sports: 'SPORTS', entertainment: 'ENTERTAINMENT', science: 'SCIENCE', health: 'HEALTH' };
+  const GNEWS_CAT = { top: 'general', india: 'nation', world: 'world', business: 'business', technology: 'technology', sports: 'sports', entertainment: 'entertainment', science: 'science', health: 'health' };
+
+  const ago = (ts) => {
+    if (!ts || isNaN(ts)) return '';
+    const m = Math.max(0, Math.round((Date.now() - ts) / 60000));
+    if (m < 60) return m + 'm ago';
+    if (m < 1440) return Math.round(m / 60) + 'h ago';
+    return Math.round(m / 1440) + 'd ago';
+  };
+  function splitTitle(t) {
+    t = String(t || '').replace(/\s+/g, ' ').trim();
+    const i = t.lastIndexOf(' - ');
+    return i > 10 ? { title: t.slice(0, i), source: t.slice(i + 3) } : { title: t, source: '' };
+  }
+  const fromRss2json = (j) => {
+    if (!j || j.status !== 'ok' || !j.items) throw new Error('rss2json failed');
+    return j.items.map((it) => {
+      const s = splitTitle(it.title);
+      const ts = Date.parse(String(it.pubDate || '').replace(' ', 'T') + 'Z');
+      return { title: s.title, source: s.source, ts, url: it.link };
+    });
+  };
+  const fromXml = (xml) => {
+    const doc = new DOMParser().parseFromString(xml, 'text/xml');
+    const items = Array.from(doc.querySelectorAll('item'));
+    if (!items.length) throw new Error('no items');
+    return items.map((it) => {
+      const s = splitTitle((it.querySelector('title') || {}).textContent);
+      const src = it.querySelector('source');
+      return {
+        title: s.title, source: (src && src.textContent) || s.source,
+        ts: Date.parse((it.querySelector('pubDate') || {}).textContent), url: (it.querySelector('link') || {}).textContent,
+      };
+    });
+  };
+
+  J.news = {
+    topics: Object.keys(TOPICS),
+    async get(args) {
+      args = args || {};
+      const topic = TOPICS.hasOwnProperty(String(args.topic || '').toLowerCase()) ? String(args.topic).toLowerCase() : 'top';
+      const query = args.query ? String(args.query).trim() : '';
+      const lang = args.language === 'hi' || args.language === 'en' ? args.language : J.getLang();
+      const count = Math.max(1, Math.min(10, parseInt(args.count, 10) || 5));
+      const ck = 'news_' + (query ? 'q:' + query.toLowerCase() : topic) + '_' + lang;
+      const edition = lang === 'hi' ? 'hl=hi&gl=IN&ceid=IN:hi' : 'hl=en-IN&gl=IN&ceid=IN:en';
+      const rss = query
+        ? 'https://news.google.com/rss/search?q=' + enc(query) + '&' + edition
+        : TOPICS[topic]
+          ? 'https://news.google.com/rss/headlines/section/topic/' + TOPICS[topic] + '?' + edition
+          : 'https://news.google.com/rss?' + edition;
+
+      let items = null, stale = false, via = '';
+      const key = J.store.get('gnews_key', '');
+      const attempts = [];
+      if (key) {
+        attempts.push(['gnews', async () => {
+          const u = query
+            ? 'https://gnews.io/api/v4/search?q=' + enc(query)
+            : 'https://gnews.io/api/v4/top-headlines?category=' + GNEWS_CAT[topic];
+          const j = await J.fetchJSON(u + '&lang=' + lang + '&country=in&max=10&apikey=' + enc(key));
+          return (j.articles || []).map((a) => ({ title: a.title, source: (a.source || {}).name || '', ts: Date.parse(a.publishedAt), url: a.url }));
+        }]);
+      }
+      attempts.push(['rss2json', async () => fromRss2json(await J.fetchJSON('https://api.rss2json.com/v1/api.json?rss_url=' + enc(rss)))]);
+      attempts.push(['allorigins', async () => {
+        const r = await fetch('https://api.allorigins.win/raw?url=' + enc(rss), { signal: J.timeoutSignal(12000) });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return fromXml(await r.text());
+      }]);
+
+      if (J.isOnline()) {
+        for (const [name, fn] of attempts) {
+          try { items = await fn(); if (items && items.length) { via = name; break; } } catch (e) { J.log('NEWS', name + ' failed: ' + (e && e.message)); }
+        }
+      }
+      if (items && items.length) J.store.set(ck, { t: Date.now(), items });
+      else {
+        const c = J.store.get(ck, null);
+        if (!c) return { ok: false, error: J.isOnline() ? 'News services are not reachable right now' : 'You are offline and no saved news is available' };
+        items = c.items; stale = c.t; via = 'cache';
+      }
+      items = items.filter((x) => x.title).slice(0, 10);
+      J.emit('news', { topic: query ? 'search: ' + query : topic, items: items.map((x) => Object.assign({ age: ago(x.ts) }, x)), stale: stale ? new Date(stale).toLocaleString() : false });
+      J.log('NEWS', items.length + ' headlines (' + (query || topic) + ') via ' + via);
+      return {
+        ok: true, topic: query || topic, stale: !!stale,
+        headlines: items.slice(0, count).map((x) => ({ title: x.title, source: x.source, age: ago(x.ts) })),
+      };
+    },
+  };
+
+  /* =============== TIMERS & REMINDERS =============== */
+  J.humanDur = (sec, lang) => {
+    sec = Math.max(0, Math.round(sec));
+    const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    const hi = lang === 'hi';
+    const p = [];
+    if (h) p.push(h + (hi ? ' घंटा' : h > 1 ? ' hours' : ' hour'));
+    if (m) p.push(m + (hi ? ' मिनट' : m > 1 ? ' minutes' : ' minute'));
+    if (s && !h) p.push(s + (hi ? ' सेकंड' : s > 1 ? ' seconds' : ' second'));
+    return p.join(' ') || (hi ? '0 सेकंड' : '0 seconds');
+  };
+
+  let timers = J.store.get('timers', []);
+  const persist = () => { J.store.set('timers', timers); J.emit('timers', J.timers.list()); };
+
+  function notify(title, body) {
+    try {
+      if (!('Notification' in root) || Notification.permission !== 'granted') return;
+      if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) {
+        navigator.serviceWorker.getRegistration().then((r) => (r ? r.showNotification(title, { body, vibrate: [200, 100, 200], tag: 'jarvis-timer' }) : new Notification(title, { body })));
+      } else new Notification(title, { body });
+    } catch (e) { /* ignore */ }
+  }
+
+  function fire(t, missed) {
+    J.log('TIMER', (t.kind === 'reminder' ? 'Reminder: ' : 'Timer done: ') + (t.message || t.label) + (missed ? ' (missed)' : ''));
+    J.beep();
+    try { if (navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 300]); } catch (e) { /* ignore */ }
+    notify(t.kind === 'reminder' ? 'Jarvis reminder' : 'Jarvis timer', t.message || t.label);
+    J.emit('timer:fire', Object.assign({ missed: !!missed }, t));
+  }
+
+  function parseAt(s) {
+    const m = String(s || '').trim().match(/^(\d{1,2})(?::(\d{2}))?\s*(am|pm)?$/i);
+    if (!m) return null;
+    let h = parseInt(m[1], 10);
+    const mi = parseInt(m[2] || '0', 10);
+    if (m[3]) { const pm = m[3].toLowerCase() === 'pm'; if (h === 12) h = pm ? 12 : 0; else if (pm) h += 12; }
+    if (h > 23 || mi > 59) return null;
+    const d = new Date();
+    d.setHours(h, mi, 0, 0);
+    if (d.getTime() <= Date.now() + 1000) d.setDate(d.getDate() + 1);
+    return d.getTime();
+  }
+
+  J.timers = {
+    list: () => timers.slice().sort((a, b) => a.endAt - b.endAt),
+    add(a) {
+      a = a || {};
+      const kind = a.kind === 'reminder' ? 'reminder' : 'timer';
+      let endAt;
+      if (a.at_time) {
+        endAt = parseAt(a.at_time);
+        if (!endAt) return { ok: false, error: 'I could not understand the time "' + a.at_time + '". Use HH:MM in 24-hour format.' };
+      } else {
+        const sec = Number(a.seconds != null ? a.seconds : a.delay_seconds);
+        if (!isFinite(sec) || sec <= 0) return { ok: false, error: 'I need a duration (seconds) or a clock time' };
+        if (sec > 7 * 86400) return { ok: false, error: 'That is too far away. The limit is 7 days.' };
+        endAt = Date.now() + Math.round(sec) * 1000;
+      }
+      const t = { id: J.uid(), kind, label: String(a.label || (kind === 'reminder' ? 'Reminder' : 'Timer')).slice(0, 60), message: String(a.message || '').slice(0, 200), endAt };
+      timers.push(t);
+      persist();
+      const secs = Math.round((endAt - Date.now()) / 1000);
+      J.log('TIMER', 'Set ' + kind + ' "' + (t.message || t.label) + '" in ' + J.humanDur(secs));
+      try {
+        if ('Notification' in root && Notification.permission === 'default') Notification.requestPermission();
+      } catch (e) { /* ignore */ }
+      return { ok: true, id: t.id, kind, fires_in_seconds: secs, fires_at: new Date(endAt).toLocaleTimeString(), message: kind === 'reminder' ? 'Reminder set' : 'Timer set' };
+    },
+    cancel(q) {
+      q = String(q || '').toLowerCase().trim();
+      const before = timers.length;
+      timers = timers.filter((t) => !(q === '' || q === 'all' || t.id === q || t.label.toLowerCase().includes(q) || t.message.toLowerCase().includes(q)));
+      persist();
+      const n = before - timers.length;
+      return n ? { ok: true, cancelled: n } : { ok: false, error: 'No matching timer found' };
+    },
+  };
+
+  setInterval(() => {
+    const now = Date.now();
+    const due = timers.filter((t) => t.endAt <= now);
+    if (!due.length) return;
+    timers = timers.filter((t) => t.endAt > now);
+    persist();
+    due.forEach((t) => fire(t, false));
+  }, 500);
+
+  // restore after reload: fire things that expired while the page was closed (within 1 hour)
+  setTimeout(() => {
+    const now = Date.now();
+    const stale = timers.filter((t) => t.endAt <= now);
+    timers = timers.filter((t) => t.endAt > now);
+    persist();
+    stale.filter((t) => now - t.endAt < 3600000).forEach((t) => fire(t, true));
+  }, 1500);
+
+  /* =============== MEMORY =============== */
+  let facts = J.store.get('memory', []);
+  J.memory = {
+    list: () => facts.slice(),
+    add(f) {
+      f = String(f || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+      if (!f) return { ok: false, error: 'Nothing to remember' };
+      if (!facts.some((x) => x.toLowerCase() === f.toLowerCase())) facts.push(f);
+      if (facts.length > 60) facts = facts.slice(-60);
+      J.store.set('memory', facts);
+      J.emit('memory', facts.slice());
+      J.log('MEM', 'Saved: ' + f);
+      return { ok: true, message: 'Saved to memory' };
+    },
+    remove(q) {
+      q = String(q || '').toLowerCase().trim();
+      if (!q) return { ok: false, error: 'Tell me what to forget' };
+      const before = facts.length;
+      facts = q === 'all' ? [] : facts.filter((x) => !x.toLowerCase().includes(q));
+      J.store.set('memory', facts);
+      J.emit('memory', facts.slice());
+      return before !== facts.length ? { ok: true, removed: before - facts.length } : { ok: false, error: 'I had nothing saved about that' };
+    },
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* JARVIS :: voice — speech-to-text (with "Hey Jarvis" wake word) and text-to-speech (English + Hindi) */
+(function (root) {
+  'use strict';
+  const J = root.J;
+  const SR = root.SpeechRecognition || root.webkitSpeechRecognition;
+
+  /* =============== SPEECH TO TEXT =============== */
+  const WAKE_RE = /(jarvis|jarvish|jarwis|jaarvis|jarvice|jarves|जार्विस|जारविस|जर्विस|जार्विश|जारविश|जार्वीस|ज़ार्विस|जारवि)/i;
+  const st = { rec: null, mode: 'off', wake: false, paused: false, awaitUntil: 0, restarts: [], lastError: '' };
+
+  const label = () => {
+    if (st.mode === 'once') return 'listening';
+    if (st.mode === 'wake') return st.paused ? 'idle' : Date.now() < st.awaitUntil ? 'listening' : 'wake';
+    return 'idle';
+  };
+  const emitState = () => J.emit('stt:state', { state: label(), wake: st.wake });
+
+  function stopRec() {
+    const r = st.rec;
+    st.rec = null;
+    if (r) {
+      r.onend = r.onresult = r.onerror = r.onstart = null;
+      try { r.abort(); } catch (e) { /* ignore */ }
+    }
+  }
+
+  function startRec(mode) {
+    if (!SR) { J.emit('stt:error', 'unsupported'); return false; }
+    stopRec();
+    st.mode = mode;
+    st.lastError = '';
+    const r = new SR();
+    st.rec = r;
+    r.lang = J.getLang() === 'hi' ? 'hi-IN' : 'en-IN';
+    r.continuous = mode === 'wake';
+    r.interimResults = true;
+    r.maxAlternatives = 1;
+    let interim = '', gotFinal = false;
+
+    r.onstart = () => emitState();
+    r.onresult = (e) => {
+      let fin = '', itm = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const res = e.results[i];
+        if (res.isFinal) fin += res[0].transcript; else itm += res[0].transcript;
+      }
+      if (mode === 'once') {
+        interim = (fin || itm).trim();
+        J.emit('stt:interim', interim);
+        if (fin.trim()) {
+          gotFinal = true;
+          J.emit('stt:final', { text: fin.trim(), viaWake: false });
+          try { r.stop(); } catch (x) { /* ignore */ }
+        }
+        return;
+      }
+      // wake mode
+      const awaiting = Date.now() < st.awaitUntil;
+      if (awaiting && itm) J.emit('stt:interim', itm.trim());
+      if (!fin.trim()) return;
+      const text = fin.trim();
+      if (awaiting) {
+        st.awaitUntil = 0;
+        J.emit('stt:final', { text, viaWake: true });
+        emitState();
+        return;
+      }
+      const m = text.match(WAKE_RE);
+      if (!m) return;
+      const cmd = text.slice(m.index + m[0].length).replace(/^[\s,.!?:\-–]+/, '').trim();
+      if (cmd.length >= 2) J.emit('stt:final', { text: cmd, viaWake: true });
+      else { st.awaitUntil = Date.now() + 8000; J.emit('stt:wake'); emitState(); }
+    };
+    r.onerror = (e) => { st.lastError = e.error || 'error'; };
+    r.onend = () => {
+      if (st.rec !== r) return;
+      st.rec = null;
+      const err = st.lastError;
+      if (mode === 'once') {
+        st.mode = 'off';
+        if (!gotFinal && interim) J.emit('stt:final', { text: interim, viaWake: false });
+        else if (!gotFinal) J.emit('stt:error', err || 'no-speech');
+        emitState();
+        if (st.wake && !st.paused) setTimeout(() => { if (st.mode === 'off') startRec('wake'); }, 800);
+        return;
+      }
+      // wake mode ended: restart unless blocked
+      if (err === 'not-allowed' || err === 'service-not-allowed' || err === 'audio-capture' || err === 'language-not-supported') {
+        st.mode = 'off'; st.wake = false; J.store.set('wake', false);
+        J.emit('stt:error', err); emitState();
+        return;
+      }
+      const now = Date.now();
+      st.restarts = st.restarts.filter((t) => now - t < 12000);
+      st.restarts.push(now);
+      if (st.restarts.length > 8 || (err === 'network' && st.restarts.length > 3)) {
+        st.mode = 'off'; st.wake = false; J.store.set('wake', false);
+        J.emit('stt:error', err === 'network' ? 'network' : 'wake-unstable'); emitState();
+        return;
+      }
+      if (st.mode === 'wake' && !st.paused) setTimeout(() => { if (st.mode === 'wake' && !st.paused && !st.rec) startRec('wake'); }, err === 'network' ? 2000 : 300);
+      emitState();
+    };
+    try { r.start(); } catch (e) { st.mode = 'off'; J.emit('stt:error', 'start-failed'); emitState(); return false; }
+    emitState(); // show LISTENING immediately instead of waiting for the browser's onstart
+    return true;
+  }
+
+  J.stt = {
+    supported: !!SR,
+    listenOnce() { J.unlockAudio(); return startRec('once'); },
+    stop() {
+      stopRec();
+      st.mode = 'off';
+      emitState();
+      if (st.wake && !st.paused) setTimeout(() => { if (st.mode === 'off') startRec('wake'); }, 500);
+    },
+    enableWake(on) {
+      st.wake = !!on;
+      J.store.set('wake', st.wake);
+      if (on) { J.unlockAudio(); if (st.mode === 'off') startRec('wake'); }
+      else if (st.mode === 'wake') { stopRec(); st.mode = 'off'; st.awaitUntil = 0; }
+      emitState();
+    },
+    isWake: () => st.wake,
+    pause() { if (st.mode === 'wake') { st.paused = true; stopRec(); emitState(); } else st.paused = true; },
+    resume() {
+      st.paused = false;
+      if (st.wake && st.mode !== 'once') { st.mode = 'wake'; setTimeout(() => { if (st.wake && !st.paused && !st.rec && st.mode !== 'once') startRec('wake'); }, 600); }
+      emitState();
+    },
+    state: label,
+  };
+
+  /* =============== TEXT TO SPEECH =============== */
+  const synth = root.speechSynthesis;
+  let voices = [];
+  let token = 0, speaking = false, hintShown = false;
+
+  function loadVoices() {
+    if (!synth) return;
+    voices = (synth.getVoices() || []).map((v) => v);
+    J.emit('voices', voices);
+  }
+  if (synth) {
+    loadVoices();
+    if (synth.addEventListener) synth.addEventListener('voiceschanged', loadVoices);
+    else synth.onvoiceschanged = loadVoices;
+  }
+  const vl = (v) => String(v.lang || '').replace('_', '-').toLowerCase();
+
+  function pickVoice(hi) {
+    const saved = J.store.get(hi ? 'voice_hi' : 'voice_en', '');
+    if (saved) { const s = voices.find((v) => v.name === saved); if (s) return s; }
+    if (hi) return voices.find((v) => vl(v) === 'hi-in') || voices.find((v) => vl(v).startsWith('hi')) || null;
+    const pref = ['en-gb', 'en-in', 'en-us'];
+    for (const p of pref) {
+      const list = voices.filter((v) => vl(v) === p);
+      if (list.length) return list.find((v) => /male/i.test(v.name) && !/female/i.test(v.name)) || list[0];
+    }
+    return voices.find((v) => vl(v).startsWith('en')) || null;
+  }
+
+  function chunk(text) {
+    const parts = text.split(/(?<=[.!?।\n])\s+/);
+    const out = [];
+    let cur = '';
+    parts.forEach((p) => {
+      if ((cur + ' ' + p).length > 170 && cur) { out.push(cur.trim()); cur = p; } else cur += ' ' + p;
+    });
+    if (cur.trim()) out.push(cur.trim());
+    return out.flatMap((c) => {
+      if (c.length <= 220) return [c];
+      const sub = [];
+      for (let i = 0; i < c.length; i += 200) sub.push(c.slice(i, i + 200));
+      return sub;
+    });
+  }
+
+  function endSpeaking() {
+    if (speaking) { speaking = false; J.emit('tts:end'); }
+  }
+
+  J.tts = {
+    supported: !!synth,
+    voices: () => voices.slice(),
+    hasHindi: () => voices.some((v) => vl(v).startsWith('hi')),
+    isSpeaking: () => speaking,
+    muted: () => J.store.get('muted', false),
+    setMuted(m) { J.store.set('muted', !!m); if (m) this.cancel(); J.emit('muted', !!m); },
+    cancel() { token++; if (synth) { try { synth.cancel(); } catch (e) { /* ignore */ } } endSpeaking(); },
+    speak(text) {
+      return new Promise((resolve) => {
+        const clean = J.cleanForSpeech(text);
+        if (!synth || !clean || J.store.get('muted', false)) return resolve();
+        try { synth.cancel(); } catch (e) { /* ignore */ }
+        const my = ++token;
+        const chunks = chunk(clean);
+        if (!speaking) { speaking = true; J.emit('tts:start'); }
+        let i = 0;
+        const next = () => {
+          if (my !== token) return resolve();
+          if (i >= chunks.length) { endSpeaking(); return resolve(); }
+          const txt = chunks[i++];
+          const u = new SpeechSynthesisUtterance(txt);
+          const hi = J.isHindi(txt);
+          const v = pickVoice(hi);
+          u.lang = v ? v.lang : hi ? 'hi-IN' : 'en-GB';
+          if (v) u.voice = v;
+          if (hi && !J.tts.hasHindi() && !hintShown) {
+            hintShown = true;
+            J.log('TTS', 'No Hindi voice found. Install it: phone Settings > Languages > Text-to-speech > Google > Install voice data > Hindi');
+            J.emit('tts:nohindi');
+          }
+          u.rate = J.store.get('rate', 1);
+          u.pitch = hi ? 1 : J.store.get('pitch', 0.9);
+          let done = false;
+          const finish = () => { if (done) return; done = true; clearTimeout(guard); next(); };
+          const guard = setTimeout(finish, Math.max(4000, txt.length * 110 + 2500)); // some Android builds never fire onend
+          u.onend = finish;
+          u.onerror = finish;
+          try { synth.speak(u); } catch (e) { finish(); }
+        };
+        next();
+      });
+    },
+  };
+
+  J.on('tts:start', () => J.stt.pause());
+  J.on('tts:end', () => J.stt.resume());
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* JARVIS :: offline command router — English + Hindi/Hinglish, works with no internet and no API key.
+   Also splits "do X and then Y" into parallel tasks. */
+(function (root) {
+  'use strict';
+  const J = root.J;
+  const L = (en, hi) => J.L(en, hi);
+  const devDigits = (s) => s.replace(/[०-९]/g, (c) => '०१२३४५६७८९'.indexOf(c));
+  const norm = (s) => devDigits(String(s || '').normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim());
+
+  /* ---------- duration / clock parsing ---------- */
+  const UNIT = '(hours?|hrs?|h|घंटे|घंटा|घण्टे|minutes?|mins?|m|मिनट|seconds?|secs?|s|सेकंड|सेकण्ड)';
+  function parseDuration(t) {
+    t = J.calc.wordsToNumbers(t);
+    if (/half an hour|आधा घंटा|आधे घंटे/.test(t)) return 1800;
+    let total = 0, found = false, m;
+    const re = new RegExp('(\\d+(?:\\.\\d+)?)\\s*' + UNIT + '(?![a-z])', 'gi');
+    while ((m = re.exec(t))) {
+      found = true;
+      const n = parseFloat(m[1]), u = m[2].toLowerCase();
+      if (/^(h|hr|hrs|hour|hours|घंटे|घंटा|घण्टे)$/.test(u)) total += n * 3600;
+      else if (/^(m|min|mins|minute|minutes|मिनट)$/.test(u)) total += n * 60;
+      else total += n;
+    }
+    if (!found && /\ban? hour\b/.test(t)) return 3600;
+    return found ? total : 0;
+  }
+  function parseAtTime(t) {
+    let m = t.match(/\bat\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\b/);
+    if (!m) m = t.match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\s*(?:बजे|baje)/);
+    if (!m) return '';
+    return m[1] + ':' + (m[2] || '00') + (m[3] ? ' ' + m[3] : '');
+  }
+
+  const placeClean = (p) =>
+    p.replace(/\b(today|now|right now|currently|the|aaj|abhi|please|tell|me|batao|kaisa|hai|kya|how|is|what's|what|like|outside|forecast|weather|temperature|mausam)\b/g, ' ')
+      .replace(/(आज|अभी|कैसा|है|क्या|बताओ|बताइए|मुझे|मौसम|तापमान|का|की|के|में|मे)/g, ' ')
+      .replace(/[?.!,]+/g, ' ').replace(/\s+/g, ' ').trim();
+
+  const NEWS_TOPICS = [
+    [/sport|cricket|खेल|क्रिकेट|match/, 'sports'], [/tech|गैजेट|टेक/, 'technology'],
+    [/business|market|share|stock|बिज़नेस|व्यापार|बाज़ार/, 'business'], [/world|international|दुनिया|विश्व|अंतरराष्ट्रीय/, 'world'],
+    [/india|भारत|देश/, 'india'], [/entertainment|bollywood|film|मनोरंजन|बॉलीवुड/, 'entertainment'],
+    [/science|विज्ञान/, 'science'], [/health|स्वास्थ्य|सेहत/, 'health'],
+  ];
+
+  /* ---------- intents (first match wins) ---------- */
+  const INTENTS = [
+    { name: 'lang_hi', label: 'LANGUAGE · hi',
+      test: /((speak|talk|reply|answer|respond|switch|change|set).*(hindi|हिंदी|हिन्दी))|((hindi|हिंदी|हिन्दी)\s*(me|में|mein)\s*(bolo|बोलो|बात|बताओ|बोलिए))|हिंदी में बोल/,
+      run: async () => { J.setLang('hi'); return 'ठीक है, अब मैं हिंदी में बात करूँगा।'; } },
+    { name: 'lang_en', label: 'LANGUAGE · en',
+      test: /((speak|talk|reply|answer|respond|switch|change|set).*english)|(अंग्रेज़ी|अंग्रेजी|इंग्लिश)\s*(में|me|mein)|english\s*(me|mein)\s*(bolo|baat)/,
+      run: async () => { J.setLang('en'); return 'Alright, I will speak English now.'; } },
+    { name: 'timer', label: 'TIMER',
+      test: /(timer|टाइमर|alarm|अलार्म|remind|reminder|याद दिला|रिमाइंडर|countdown|yaad dila)/,
+      run: async (t) => {
+        if (/(cancel|stop|delete|remove|clear|रद्द|हटा|बंद|cancel kar)/.test(t)) {
+          const r = J.timers.cancel('all');
+          return r.ok ? L('Cancelled ' + r.cancelled + ' timer(s).', r.cancelled + ' टाइमर रद्द कर दिए।') : L('No active timers.', 'कोई टाइमर चालू नहीं है।');
+        }
+        if (/(list|show|how much|left|remaining|कितना समय|कितनी देर|बचा)/.test(t)) {
+          const l = J.timers.list();
+          if (!l.length) return L('No active timers.', 'कोई टाइमर चालू नहीं है।');
+          return l.map((x) => (x.message || x.label) + ': ' + J.humanDur((x.endAt - Date.now()) / 1000, J.getLang())).join('. ');
+        }
+        const isRem = /(remind|याद|रिमाइंडर|yaad)/.test(t);
+        const sec = parseDuration(t), at = sec ? '' : parseAtTime(t);
+        if (!sec && !at) return L('For how long? Say for example: set a timer for 5 minutes.', 'कितनी देर के लिए? जैसे: 5 मिनट का टाइमर लगाओ।');
+        let msg = '';
+        if (isRem) {
+          msg = t.replace(new RegExp('\\d+(?:\\.\\d+)?\\s*' + UNIT + '(?![a-z])', 'gi'), ' ')
+            .replace(/\bat\s+\d{1,2}(:\d{2})?\s*(am|pm)?/g, ' ')
+            .replace(/\b(remind(er)?|me|set|a|an|in|after|to|about|for|timer|please|that|jarvis|aur|mujhe|yaad|dilana|dilao|ki|baad|karo|half|hour)\b/g, ' ')
+            .replace(/(याद|दिलाना|दिलाओ|दिला|मुझे|बाद|में|कि|रिमाइंडर|लगाओ|सेट|करो|करना|आधा|घंटा|घंटे|बजे|का|की|के)/g, ' ')
+            .replace(/\d+/g, ' ').replace(/\s+/g, ' ').trim();
+        }
+        const r = J.timers.add({ kind: isRem ? 'reminder' : 'timer', seconds: sec, at_time: at, message: msg, label: isRem ? 'Reminder' : 'Timer' });
+        if (!r.ok) return r.error;
+        const dur = J.humanDur(r.fires_in_seconds, J.getLang());
+        return isRem
+          ? L("Okay, I'll remind you " + (msg ? 'to ' + msg + ' ' : '') + 'in ' + dur + '.', 'ठीक है, ' + dur + ' बाद याद दिलाऊँगा' + (msg ? ': ' + msg : '') + '।')
+          : L('Timer set for ' + dur + '.', dur + ' का टाइमर लगा दिया।');
+      } },
+    { name: 'torch', label: 'FLASHLIGHT',
+      test: /(torch|flash ?light|\bflash\b|फ्लैश|टॉर्च|टोर्च)/,
+      run: async (t) => {
+        const off = /(\boff\b|\bband\b|बंद|बुझा|ऑफ|stop)/.test(t);
+        const r = await J.deviceControl({ action: off ? 'flashlight_off' : 'flashlight_on' });
+        return r.ok ? (off ? L('Flashlight off.', 'टॉर्च बंद कर दी।') : L('Flashlight on.', 'टॉर्च चालू कर दी।')) : r.error;
+      } },
+    { name: 'open_app', label: 'OPEN APP',
+      test: /^(?:please\s+)?(?:open|launch|start|run)\s+.+|.+\s*(?:खोलो|खोलिए|खोल दो|खोलिये|चलाओ|kholo|khol do)\s*$/,
+      run: async (t) => {
+        let name = '';
+        let m = t.match(/^(?:please\s+)?(?:open|launch|start|run)\s+(.+)$/);
+        if (m) name = m[1];
+        else { m = t.match(/^(.+?)\s*(?:खोलो|खोलिए|खोल दो|खोलिये|चलाओ|kholo|khol do)\s*$/); name = m ? m[1] : ''; }
+        const r = await J.deviceControl({ action: 'open_app', target: name.replace(/\b(the|my|app)\b/g, '').trim() });
+        return r.ok ? L('Opening ' + r.app + '.', r.app + ' खोल रहा हूँ।') : r.error;
+      } },
+    { name: 'remember', label: 'MEMORY',
+      test: /^(?:please\s+)?remember\s+.+|(?:याद रखो|yaad rakho)/,
+      run: async (t) => {
+        const m = t.match(/remember\s+(?:that\s+)?(.+)$/) || t.match(/(?:याद रखो|yaad rakho)\s*(?:कि|ki)?\s*(.+)$/);
+        const r = J.memory.add(m ? m[1] : '');
+        return r.ok ? L('Got it, I will remember that.', 'ठीक है, मैं याद रखूँगा।') : r.error;
+      } },
+    { name: 'weather', label: 'WEATHER',
+      test: /(weather|mausam|मौसम|temperature|तापमान|forecast)/,
+      run: async (t) => {
+        let place = '';
+        let m = t.match(/(?:weather|temperature|forecast)\s*(?:like\s*)?(?:in|at|of|for)\s+(.+)$/) || t.match(/\b(?:in|at)\s+([a-z ,]+?)\s*(?:weather|today|now|right now)?\s*[?.!]*$/);
+        if (m) place = m[1];
+        else if ((m = t.match(/(.+?)\s*(?:ka|ki|ke|का|की|के)\s*(?:mausam|मौसम|weather|temperature|तापमान)/))) place = m[1];
+        place = placeClean(place);
+        const w = await J.weather.get(place);
+        return J.weather.speak(w);
+      } },
+    { name: 'news', label: 'NEWS',
+      test: /(news|samachar|समाचार|खबर|ख़बर|khabar|headlines|हेडलाइन)/,
+      run: async (t) => {
+        const topic = (NEWS_TOPICS.find(([re]) => re.test(t)) || [null, 'top'])[1];
+        const r = await J.news.get({ topic, count: 5 });
+        if (!r.ok) return r.error;
+        const list = r.headlines.map((h) => h.title.replace(/[.!?]+$/, '')).join('. ');
+        return L('Top headlines' + (r.stale ? ' from my saved copy' : '') + ': ' + list + '.', 'ताज़ा सुर्खियाँ' + (r.stale ? ' (सेव की हुई)' : '') + ': ' + list + '।');
+      } },
+    { name: 'battery', label: 'BATTERY',
+      test: /(battery|बैटरी|बैट्री|charge level|कितना चार्ज)/,
+      run: async () => {
+        const b = await J.battery();
+        if (!b) return L('Battery information is not available in this browser.', 'इस ब्राउज़र में बैटरी की जानकारी उपलब्ध नहीं है।');
+        return L('Battery is at ' + b.level + ' percent' + (b.charging ? ' and charging.' : '.'), 'बैटरी ' + b.level + ' प्रतिशत है' + (b.charging ? ' और चार्ज हो रही है।' : '।'));
+      } },
+    { name: 'network', label: 'NETWORK',
+      test: /((internet|network|wifi|wi-fi|वाई ?फाई|इंटरनेट|नेट)\b.*(status|speed|check|connected|chal|चल|कैसा|स्पीड))|am i online|internet status/,
+      run: async () => {
+        const n = J.netInfo();
+        return n.online
+          ? L('You are online. Connection: ' + n.detail + '.', 'आप ऑनलाइन हैं। कनेक्शन: ' + n.detail + '।')
+          : L('You are offline right now.', 'आप अभी ऑफ़लाइन हैं।');
+      } },
+    { name: 'date', label: 'DATE',
+      test: /(\bdate\b|what day|which day|day is it|day today|तारीख|तारिख|कौन सा दिन|कौन-सा दिन|आज.*दिन|aaj kya din|tareekh)/,
+      run: async () => J.speakDate(new Date(), J.getLang()) },
+    { name: 'time', label: 'TIME',
+      test: /(what('| i)?s the time|what time|time (is it|now|please)|current time|tell (me )?the time|समय|टाइम(?!र)|कितने बजे|बजा है|baje|kitne baje)/,
+      run: async () => J.speakTime(new Date(), J.getLang()) },
+    { name: 'vibrate', label: 'VIBRATE', test: /(vibrate|वाइब्रेट)/,
+      run: async () => { const r = await J.deviceControl({ action: 'vibrate' }); return r.ok ? L('Vibrating.', 'वाइब्रेट कर रहा हूँ।') : r.error; } },
+    { name: 'who', label: 'ABOUT', test: /(who are you|your name|तुम कौन|आप कौन|तुम्हारा नाम|आपका नाम)/,
+      run: async () => L('I am Jarvis, your personal assistant.', 'मैं जार्विस हूँ, आपका पर्सनल असिस्टेंट।') },
+    { name: 'thanks', label: 'CHAT', test: /^(thanks|thank you|thankyou|शुक्रिया|धन्यवाद|थैंक्स|थैंक यू)/,
+      run: async () => L("You're welcome.", 'आपका स्वागत है।') },
+    { name: 'greet', label: 'CHAT', test: /^(hello|hi|hey|namaste|नमस्ते|हेलो|हाय|good (morning|evening|afternoon|night))( jarvis)?[.! ]*$/,
+      run: async () => L('Hello! How can I help?', 'नमस्ते! मैं आपकी क्या मदद कर सकता हूँ?') },
+  ];
+
+  const match = (text) => {
+    const t = norm(text);
+    return t ? INTENTS.find((it) => it.test.test(t)) || null : null;
+  };
+
+  const SPLIT = /\s+(?:and then|then|and also|and|also|plus|aur phir|aur|और फिर|और|फिर)\s+/i;
+  function splitParts(text) {
+    const parts = String(text).split(SPLIT).map((s) => s.trim()).filter(Boolean);
+    return parts.length > 1 ? parts : [String(text).trim()];
+  }
+
+  async function runIntent(it, text) {
+    const id = J.uid();
+    J.emit('task', { id, label: it.label, status: 'running' });
+    const t0 = performance.now();
+    let reply;
+    try { reply = await it.run(norm(text)); }
+    catch (e) { reply = L('That did not work: ', 'यह नहीं हो पाया: ') + ((e && e.message) || ''); }
+    J.emit('task', { id, label: it.label, status: 'done', ms: Math.round(performance.now() - t0) });
+    J.log('TOOL', 'offline:' + it.name);
+    return reply;
+  }
+
+  async function handle(text) {
+    const parts = splitParts(text);
+    if (parts.length > 1) {
+      const its = parts.map(match);
+      if (its.every(Boolean)) {
+        J.log('AI', 'Offline multitask: ' + parts.length + ' tasks in parallel');
+        const replies = await Promise.all(its.map((it, i) => runIntent(it, parts[i])));
+        return { reply: replies.join(' '), multi: true };
+      }
+    }
+    const it = match(text);
+    if (!it) return null;
+    return { reply: await runIntent(it, text) };
+  }
+
+  J.router = { handle, match, parseDuration, parseAtTime, splitParts };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* JARVIS :: brain — Gemini function-calling agent (parallel + step-by-step tools), live summary, offline fallback */
+(function (root) {
+  'use strict';
+  const J = root.J;
+  const DEFAULT_MODEL = 'gemini-flash-latest';
+
+  /* =============== TOOLS (what Gemini may call) =============== */
+  const S = (description, extra) => Object.assign({ type: 'string', description }, extra || {});
+  const DECL = [
+    { name: 'get_weather', description: "Current weather and 3-day forecast for any place. Leave place empty for the user's home location.",
+      parameters: { type: 'object', properties: { place: S('City or place, e.g. "Mumbai" or "Paris, France". Empty = home location.') } } },
+    { name: 'get_news', description: 'Live news headlines. Use topic for a category, or query for a specific subject.',
+      parameters: { type: 'object', properties: {
+        topic: S('News category', { enum: ['top', 'india', 'world', 'business', 'technology', 'sports', 'entertainment', 'science', 'health'] }),
+        query: S('Specific subject to search news for, e.g. "ISRO launch"'),
+        count: { type: 'integer', description: 'How many headlines, 1-10 (default 5)' },
+        language: S('News language', { enum: ['en', 'hi'] }) } } },
+    { name: 'calculate', description: 'Exact maths and unit conversion (works offline). Always use this for arithmetic instead of computing yourself.',
+      parameters: { type: 'object', properties: { expression: S('e.g. "15% of 2400", "sqrt(144)*3", "12.5 km to miles"') }, required: ['expression'] } },
+    { name: 'search_web', description: 'Search Google for current facts: sports scores, prices, recent events, people, anything the other tools do not cover.',
+      parameters: { type: 'object', properties: { query: S('A clear search query') }, required: ['query'] } },
+    { name: 'get_device_status', description: 'Phone battery, charging state, network type and speed, current time and date, active timers.' },
+    { name: 'device_control', description: 'Control the phone from the web app: flashlight, vibrate, open apps/links, call, SMS, WhatsApp, email, maps, YouTube, screen-awake. Volume, brightness, Wi-Fi, Bluetooth are NOT possible and will return an error.',
+      parameters: { type: 'object', properties: {
+        action: S('Action to perform', { enum: J.deviceActions }),
+        target: S('App name (english, lowercase), phone number with country code, email, link, place or search text'),
+        value: S('Message text, or milliseconds for vibrate') }, required: ['action'] } },
+    { name: 'set_timer', description: 'Start a countdown timer that rings when finished.',
+      parameters: { type: 'object', properties: { seconds: { type: 'number', description: 'Duration in seconds' }, label: S('Optional name') }, required: ['seconds'] } },
+    { name: 'set_reminder', description: 'Remind the user about something later. Use at_time for a clock time, delay_seconds for "in 10 minutes".',
+      parameters: { type: 'object', properties: {
+        message: S('What to remind about'),
+        delay_seconds: { type: 'number', description: 'Seconds from now' },
+        at_time: S('24-hour clock time HH:MM, next occurrence') }, required: ['message'] } },
+    { name: 'list_timers', description: 'List active timers and reminders.' },
+    { name: 'cancel_timer', description: 'Cancel timers/reminders matching a name, or all of them.',
+      parameters: { type: 'object', properties: { query: S('Part of the name, or "all"') } } },
+    { name: 'remember', description: 'Save a lasting fact or preference about the user (name, city, likes, family) for future chats.',
+      parameters: { type: 'object', properties: { fact: S('A short fact, e.g. "User\'s name is Rahul"') }, required: ['fact'] } },
+    { name: 'forget', description: 'Delete saved memory matching some text, or "all".',
+      parameters: { type: 'object', properties: { query: S('Text to match') }, required: ['query'] } },
+    { name: 'set_language', description: 'Switch the voice language of the app (speech recognition and replies).',
+      parameters: { type: 'object', properties: { language: S('Language code', { enum: ['en', 'hi'] }) }, required: ['language'] } },
+  ];
+
+  /* =============== GEMINI REST =============== */
+  const hasKey = () => !!String(J.store.get('gemini_key', '')).trim();
+
+  function mapError(e) {
+    const err = new Error(e && e.message ? e.message : 'error');
+    let msg = '';
+    try { msg = JSON.parse(e.body).error.message || ''; } catch (x) { /* ignore */ }
+    const s = e && e.status;
+    if (s === 429) err.code = 'QUOTA';
+    else if (s === 400 && /api key|API_KEY/i.test(msg)) err.code = 'BAD_KEY';
+    else if (s === 401 || s === 403) err.code = 'BAD_KEY';
+    else if (s === 404) err.code = 'BAD_MODEL';
+    else if (s >= 500) err.code = 'BUSY';
+    else if (e && (e.name === 'AbortError' || e.name === 'TypeError')) err.code = 'NETWORK';
+    else err.code = 'API';
+    err.detail = msg || (e && e.message) || '';
+    err.status = s;
+    return err;
+  }
+  const errText = (code) => ({
+    NO_KEY: J.L('Add your Gemini API key in Settings to unlock my full brain.', 'मेरा पूरा दिमाग चालू करने के लिए सेटिंग्स में अपनी Gemini API की डालिए।'),
+    BAD_KEY: J.L('Gemini rejected the API key. Please check it in Settings.', 'Gemini ने API की को नहीं माना। कृपया सेटिंग्स में जाँचिए।'),
+    BAD_MODEL: J.L('That Gemini model name was not found. Change the model in Settings.', 'यह Gemini मॉडल नहीं मिला। सेटिंग्स में मॉडल बदलिए।'),
+    QUOTA: J.L('The free Gemini quota is used up for now. Try again in a minute.', 'Gemini का मुफ़्त कोटा अभी पूरा हो गया है। एक मिनट बाद फिर कोशिश कीजिए।'),
+    BUSY: J.L('Gemini is busy right now. Please try again.', 'Gemini अभी व्यस्त है। कृपया फिर कोशिश कीजिए।'),
+    NETWORK: J.L('I could not reach the internet.', 'इंटरनेट से जुड़ नहीं पा रहा हूँ।'),
+    API: J.L('Something went wrong talking to Gemini.', 'Gemini से बात करने में कुछ गड़बड़ हुई।'),
+  }[code] || J.L('Something went wrong.', 'कुछ गड़बड़ हो गई।'));
+
+  async function gemini(opts) {
+    const key = String(J.store.get('gemini_key', '')).trim();
+    if (!key) { const e = new Error('no key'); e.code = 'NO_KEY'; throw e; }
+    const model = String(J.store.get('model', DEFAULT_MODEL)).trim() || DEFAULT_MODEL;
+    const body = { contents: opts.contents, generationConfig: { temperature: 0.6, maxOutputTokens: opts.maxTokens || 2048 } };
+    if (opts.system) body.systemInstruction = { parts: [{ text: opts.system }] };
+    if (opts.tools) body.tools = opts.tools;
+    const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent';
+    const payload = JSON.stringify(body);
+    const post = (u, headers) => J.fetchJSON(u, { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, headers), body: payload }, 40000);
+    let last;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        try { return await post(url, { 'x-goog-api-key': key }); }
+        catch (e) {
+          // a blocked header preflight surfaces as a TypeError; retry once with the key in the URL
+          if (e && e.name === 'TypeError' && J.isOnline()) return await post(url + '?key=' + encodeURIComponent(key));
+          throw e;
+        }
+      } catch (e) {
+        last = e;
+        if ((e.status === 429 || e.status >= 500) && attempt === 0) { await J.sleep(1600); continue; }
+        break;
+      }
+    }
+    throw mapError(last);
+  }
+  const partsOf = (j) => {
+    const c = j && j.candidates && j.candidates[0];
+    return { cand: c, parts: (c && c.content && c.content.parts) || [] };
+  };
+  const textOf = (parts) => parts.filter((p) => typeof p.text === 'string' && !p.thought).map((p) => p.text).join('').trim();
+
+  /* =============== TOOL EXECUTORS =============== */
+  async function searchWeb(a) {
+    try {
+      const j = await gemini({
+        system: 'Answer with up-to-date facts using Google Search. At most 4 short plain sentences. No markdown.',
+        contents: [{ role: 'user', parts: [{ text: String(a.query || '') }] }],
+        tools: [{ google_search: {} }], maxTokens: 1024,
+      });
+      const { cand, parts } = partsOf(j);
+      const answer = textOf(parts);
+      if (!answer) return { ok: false, error: 'Search returned nothing' };
+      const src = ((cand && cand.groundingMetadata && cand.groundingMetadata.groundingChunks) || []).map((c) => c.web && c.web.title).filter(Boolean).slice(0, 3);
+      return { ok: true, answer, sources: src };
+    } catch (e) { return { ok: false, error: 'Web search failed: ' + (e.detail || e.message) }; }
+  }
+
+  const EXEC = {
+    get_weather: (a) => J.weather.get(a.place),
+    get_news: (a) => J.news.get(a),
+    calculate: async (a) => {
+      const r = J.calc.evaluate(a.expression);
+      if (r.ok) return { ok: true, expression: r.expr, result: r.plain };
+      const u = J.calc.convertUnits(a.expression);
+      return u ? { ok: true, result: u.text } : r;
+    },
+    search_web: searchWeb,
+    get_device_status: async () => {
+      const b = await J.battery(), n = J.netInfo(), d = new Date();
+      return {
+        ok: true, time: J.pad2(d.getHours()) + ':' + J.pad2(d.getMinutes()), date: J.fmtDate(d), weekday: J.dayName(d, false),
+        battery: b ? b.level + '%' + (b.charging ? ' (charging)' : '') : 'not available in this browser',
+        online: n.online, network: n.label, speed_mbps: n.downlink, latency_ms: n.rtt,
+        active_timers: J.timers.list().length, language: J.getLang(),
+      };
+    },
+    device_control: (a) => J.deviceControl(a),
+    set_timer: (a) => J.timers.add({ kind: 'timer', seconds: a.seconds, label: a.label }),
+    set_reminder: (a) => J.timers.add({ kind: 'reminder', message: a.message, seconds: a.delay_seconds, at_time: a.at_time }),
+    list_timers: async () => ({ ok: true, timers: J.timers.list().map((t) => ({ name: t.message || t.label, kind: t.kind, seconds_left: Math.max(0, Math.round((t.endAt - Date.now()) / 1000)) })) }),
+    cancel_timer: async (a) => J.timers.cancel(a.query),
+    remember: async (a) => J.memory.add(a.fact),
+    forget: async (a) => J.memory.remove(a.query),
+    set_language: async (a) => { J.setLang(a.language); return { ok: true, language: a.language }; },
+  };
+
+  function taskLabel(name, a) {
+    const t = (s, n) => String(s == null ? '' : s).slice(0, n || 22);
+    switch (name) {
+      case 'get_weather': return 'WEATHER · ' + t(a.place || 'home');
+      case 'get_news': return 'NEWS · ' + t(a.query || a.topic || 'top');
+      case 'calculate': return 'CALC · ' + t(a.expression);
+      case 'search_web': return 'SEARCH · ' + t(a.query);
+      case 'get_device_status': return 'DEVICE STATUS';
+      case 'device_control': return 'DEVICE · ' + t(a.action) + (a.target ? ' ' + t(a.target, 14) : '');
+      case 'set_timer': return 'TIMER · ' + J.humanDur(a.seconds);
+      case 'set_reminder': return 'REMIND · ' + t(a.message);
+      case 'remember': return 'MEMORY · save';
+      case 'forget': return 'MEMORY · forget';
+      case 'set_language': return 'LANGUAGE · ' + t(a.language);
+      default: return name.toUpperCase().replace(/_/g, ' ');
+    }
+  }
+
+  async function runTool(call) {
+    const id = J.uid(), args = call.args || {};
+    const label = taskLabel(call.name, args);
+    J.emit('task', { id, label, status: 'running' });
+    J.log('TOOL', call.name + '(' + JSON.stringify(args).slice(0, 90) + ')');
+    const t0 = performance.now();
+    let out;
+    try {
+      if (!EXEC[call.name]) throw new Error('Unknown tool ' + call.name);
+      out = await EXEC[call.name](args);
+    } catch (e) { out = { ok: false, error: String((e && e.message) || e) }; }
+    const failed = out && out.ok === false;
+    J.emit('task', { id, label, status: failed ? 'error' : 'done', ms: Math.round(performance.now() - t0), detail: out && (out.error || out.message || '') });
+    return out;
+  }
+
+  /* =============== SYSTEM PROMPT =============== */
+  function buildSystem() {
+    const home = J.location.home();
+    const mem = J.memory.list();
+    const n = J.netInfo();
+    return [
+      'You are JARVIS, a voice-first personal assistant living in a phone web app. Your replies are spoken aloud by text-to-speech.',
+      'STYLE: short and natural, 1-3 sentences unless asked for detail. No markdown, no lists, no emojis, never read out URLs. Be warm, quick and a little witty.',
+      'LANGUAGE: reply in the language of the latest user message. If the user writes Hindi (Devanagari) or Hinglish (Hindi in Latin letters), reply in natural spoken Hindi written in Devanagari script. If English, reply in English. App language setting: ' + (J.getLang() === 'hi' ? 'Hindi' : 'English') + '.',
+      'TOOLS: use tools for anything live or device-related (weather, news, maths, timers, phone control, web facts). Never invent live data. Use calculate for every arithmetic question.',
+      'MULTITASKING: if a request has several independent parts, call all the needed tools in the same turn so they run in parallel. If one step needs the result of another, call them one after the other.',
+      'After tools return, answer naturally in a sentence or two; never read raw JSON. If a tool fails, say so plainly and suggest what could work.',
+      'LIMITS: this is a web app. It cannot change volume, brightness, Wi-Fi, Bluetooth or read contacts; say so honestly. It can only run timers while the app stays open. Apps open via a link, and the user may need to tap the OPEN button.',
+      'When the user shares a lasting personal fact or preference, call remember. Address the user politely (sir / "सर") but not in every sentence unless memory gives a name.',
+      'Current date and time: ' + J.nowStamp() + '. Date format used in the app: DD/MM/YYYY.',
+      'Home location: ' + (home ? home.name + (home.country ? ', ' + home.country : '') : 'not set') + '. Network: ' + n.detail + '.',
+      mem.length ? 'Known facts about the user:\n- ' + mem.join('\n- ') : '',
+    ].filter(Boolean).join('\n');
+  }
+
+  /* =============== AGENT LOOP =============== */
+  let history = [];
+  const isTextTurn = (m) => m.role === 'user' && (m.parts || []).some((p) => typeof p.text === 'string');
+  function trimHistory() {
+    while (history.length > 24) history.shift();
+    while (history.length && !isTextTurn(history[0])) history.shift();
+  }
+
+  async function think(userText) {
+    const checkpoint = history.length;
+    history.push({ role: 'user', parts: [{ text: userText }] });
+    try {
+      for (let step = 0; step < 6; step++) {
+        const j = await gemini({ system: buildSystem(), contents: history, tools: [{ functionDeclarations: DECL }] });
+        const { cand, parts } = partsOf(j);
+        if (!cand || !cand.content) {
+          const why = (j.promptFeedback && j.promptFeedback.blockReason) || (cand && cand.finishReason) || 'empty';
+          J.log('AI', 'No answer (' + why + ')');
+          return J.L('I could not answer that one.', 'मैं इसका जवाब नहीं दे पाया।');
+        }
+        history.push(cand.content); // keep verbatim (thought signatures must round-trip)
+        const calls = parts.filter((p) => p.functionCall).map((p) => p.functionCall);
+        if (!calls.length) {
+          const text = textOf(parts);
+          if (!text && cand.finishReason === 'MAX_TOKENS') return J.L('That answer got too long. Please ask more simply.', 'जवाब बहुत लंबा हो गया। कृपया सरल तरीके से पूछिए।');
+          return text || J.L('Done.', 'हो गया।');
+        }
+        if (calls.length > 1) J.log('AI', 'Running ' + calls.length + ' tasks in parallel');
+        const results = await Promise.all(calls.map(runTool));
+        history.push({
+          role: 'user',
+          parts: results.map((r, i) => {
+            const fr = { name: calls[i].name, response: { result: r } };
+            if (calls[i].id) fr.id = calls[i].id;
+            return { functionResponse: fr };
+          }),
+        });
+      }
+      return J.L('That took too many steps. Let us try something simpler.', 'इसमें बहुत ज़्यादा चरण लग गए। कुछ सरल आज़माते हैं।');
+    } catch (e) {
+      history.length = checkpoint; // drop the broken turn
+      throw e;
+    } finally { trimHistory(); }
+  }
+
+  /* =============== SUMMARY =============== */
+  const convo = [];
+  let turns = 0, aiSummary = '', aiAtTurn = 0, summarizing = false;
+  const cut = (s, n) => { s = String(s).replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
+
+  function emitSummary() {
+    const lines = [];
+    if (aiSummary) lines.push(aiSummary);
+    const fresh = convo.filter((c) => c.who === 'you').slice(aiSummary ? aiAtTurn : 0);
+    fresh.slice(-4).forEach((c) => lines.push('• ' + cut(c.text, 60)));
+    J.emit('summary', { text: lines.join('\n') || '', turns });
+  }
+
+  async function summarize() {
+    if (summarizing || !hasKey() || !J.isOnline() || convo.length < 2) return;
+    summarizing = true;
+    try {
+      const tr = convo.slice(-14).map((c) => (c.who === 'you' ? 'User: ' : 'Jarvis: ') + c.text).join('\n');
+      const j = await gemini({
+        contents: [{ role: 'user', parts: [{ text: 'Summarize this conversation in 2 or 3 very short bullet points (max 12 words each). Start each line with "• ". Plain text, in the language the user mostly used.\n\n' + tr }] }],
+        maxTokens: 512,
+      });
+      const t = textOf(partsOf(j).parts);
+      if (t) { aiSummary = t; aiAtTurn = convo.filter((c) => c.who === 'you').length; emitSummary(); J.log('AI', 'Summary refreshed'); }
+    } catch (e) { /* summary is optional */ } finally { summarizing = false; }
+  }
+
+  /* =============== ROUTER =============== */
+  function mathReply(r) {
+    if (!r.ok) return J.L("I can't work that out: " + r.error + '.', 'यह हल नहीं हो पाया: ' + r.error + '।');
+    if (r.text) return r.text;
+    return J.L('The answer is ' + r.plain + '.', 'जवाब है ' + r.plain + '।');
+  }
+
+  async function route(text) {
+    const m = J.calc.solve(text) || J.calc.convertUnits(text);
+    if (m) { J.log('CALC', (m.expr || text) + ' = ' + (m.display || m.plain)); return { reply: mathReply(m), via: 'local' }; }
+
+    if (!hasKey() || !J.isOnline()) {
+      const o = J.router ? await J.router.handle(text) : null;
+      const reason = !hasKey()
+        ? J.L(' Add your Gemini key in Settings for my full brain.', ' मेरा पूरा दिमाग चालू करने के लिए सेटिंग्स में Gemini की डालिए।')
+        : '';
+      if (o) return { reply: o.reply, via: 'offline' };
+      return { reply: J.getLang() === 'hi'
+        ? 'ऑफ़लाइन मोड में मैं समय, तारीख, गणित, टाइमर, बैटरी, टॉर्च और ऐप खोलना कर सकता हूँ।' + reason
+        : 'In offline mode I can do time, date, maths, timers, battery, flashlight and opening apps.' + reason, via: 'offline' };
+    }
+    try { return { reply: await think(text), via: 'ai' }; }
+    catch (e) {
+      J.log('ERR', 'Gemini: ' + e.code + (e.detail ? ' - ' + String(e.detail).slice(0, 120) : ''));
+      const o = J.router ? await J.router.handle(text) : null;
+      if (o) return { reply: o.reply, via: 'offline' };
+      return { reply: errText(e.code), via: 'error' };
+    }
+  }
+
+  async function handle(text) {
+    text = String(text || '').trim();
+    if (!text) return null;
+    if (J.isHindi(text) && J.getLang() !== 'hi') J.setLang('hi');
+    convo.push({ who: 'you', text });
+    J.emit('brain:state', 'thinking');
+    let out;
+    try { out = await route(text); }
+    catch (e) { J.log('ERR', e && e.message); out = { reply: J.L('Sorry, something broke on my side.', 'क्षमा कीजिए, मेरी तरफ़ कुछ गड़बड़ हो गई।'), via: 'error' }; }
+    finally { J.emit('brain:state', 'idle'); }
+    convo.push({ who: 'jarvis', text: out.reply });
+    turns++;
+    emitSummary();
+    if (J.store.get('autoSummary', true) && turns % 3 === 0) summarize();
+    return out;
+  }
+
+  async function ping() {
+    try {
+      const j = await gemini({ contents: [{ role: 'user', parts: [{ text: 'Reply with the single word: ready' }] }], maxTokens: 64 });
+      return { ok: true, text: textOf(partsOf(j).parts) || 'ok' };
+    } catch (e) { return { ok: false, error: errText(e.code) + (e.detail ? ' (' + String(e.detail).slice(0, 100) + ')' : '') }; }
+  }
+
+  J.brain = {
+    handle, summarize, ping, hasKey, toolNames: DECL.map((d) => d.name), errText,
+    reset() { history = []; convo.length = 0; turns = 0; aiSummary = ''; aiAtTurn = 0; emitSummary(); },
+    _gemini: gemini, _exec: EXEC, _decl: DECL, _think: think,
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* JARVIS :: UI rendering — clock, status pills, weather, system, news, tasks, timers, logs, chat */
+(function (root) {
+  'use strict';
+  const J = root.J;
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const U = (J.ui = {});
+
+  /* ---------- clock (DD/MM/YYYY) ---------- */
+  function tick() {
+    const d = new Date();
+    let h = d.getHours(), ap = '';
+    if (J.store.get('h12', true)) { ap = h < 12 ? 'AM' : 'PM'; h = h % 12 || 12; }
+    $('clockHM').textContent = J.pad2(h) + ':' + J.pad2(d.getMinutes());
+    $('clockS').textContent = ':' + J.pad2(d.getSeconds());
+    $('clockAP').textContent = ap;
+    $('dateDD').textContent = J.fmtDate(d);
+    $('dayName').textContent = J.dayName(d, J.getLang() === 'hi');
+  }
+  U.tick = tick;
+  (function loop() { tick(); setTimeout(loop, 1000 - (Date.now() % 1000) + 5); })();
+
+  /* ---------- tabs ---------- */
+  U.tab = function (name) {
+    document.querySelectorAll('.tab').forEach((s) => s.classList.toggle('active', s.id === 'tab-' + name));
+    document.querySelectorAll('.tabbtn').forEach((b) => b.classList.toggle('active', b.dataset.tab === name));
+    $('main').scrollTop = 0;
+    J.emit('tab', name);
+  };
+  document.querySelectorAll('.tabbtn').forEach((b) => { b.onclick = () => U.tab(b.dataset.tab); });
+  $('wxMini').onclick = () => U.tab('info');
+
+  /* ---------- status pills + system grid ---------- */
+  let bat = null;
+  function renderNet(n) {
+    n = n || J.netInfo();
+    const p = $('pNet');
+    p.textContent = n.online ? 'ONLINE' : 'OFFLINE';
+    p.className = 'pill ' + (n.online ? 'on' : 'off');
+    const t = $('pType');
+    t.textContent = n.online ? n.label : 'NO SIGNAL';
+    t.className = 'pill' + (n.online && /^(2G|3G)$/.test(n.label) ? ' warn' : '');
+    $('sysDot').className = 'dot' + (n.online ? '' : ' off');
+    renderSys(n);
+  }
+  function fact(k, v) { const d = el('div', 'fact'); d.append(el('span', null, k), el('b', null, v)); return d; }
+  function renderSys(n) {
+    n = n || J.netInfo();
+    const g = $('sysGrid');
+    g.textContent = '';
+    g.append(
+      fact('STATUS', n.online ? 'ONLINE' : 'OFFLINE'),
+      fact('CONNECTION', n.online ? n.label : '—'),
+      fact('SPEED', n.downlink != null ? n.downlink + ' Mbps' : '—'),
+      fact('LATENCY', n.rtt != null ? n.rtt + ' ms' : '—'),
+      fact('BATTERY', bat ? bat.level + '%' + (bat.charging ? ' ⚡' : '') : 'n/a'),
+      fact('TIMEZONE', (Intl.DateTimeFormat().resolvedOptions().timeZone || '—').replace('Asia/', '')),
+      fact('VOICE IN', J.stt.supported ? 'READY' : 'NO'),
+      fact('VOICE OUT', J.tts.supported ? 'READY' : 'NO'),
+    );
+  }
+  J.on('net', renderNet);
+  J.on('lang', tick);
+  J.on('battery', (b) => {
+    bat = b;
+    const p = $('pBat');
+    p.hidden = false;
+    p.textContent = (b.charging ? '⚡ ' : '▮ ') + b.level + '%';
+    p.className = 'pill' + (!b.charging && b.level <= 15 ? ' off' : !b.charging && b.level <= 30 ? ' warn' : '');
+    renderSys();
+  });
+  $('pBat').hidden = !navigator.getBattery;
+  renderNet();
+  setInterval(() => renderSys(), 5000);
+
+  /* ---------- weather ---------- */
+  let lastWx = null;
+  function renderWx(w) {
+    const hi = J.getLang() === 'hi';
+    const cond = (x) => (hi ? x.condition_hi : x.condition);
+    $('wxMiniIco').textContent = w.icon;
+    $('wxMiniTxt').textContent = w.place + ' · ' + w.temp_c + '°C · ' + cond(w) + ' · H' + w.today.max + ' L' + w.today.min;
+    $('wxStale').textContent = w.stale ? 'CACHED' : 'LIVE';
+    const b = $('wxBig');
+    b.textContent = '';
+    const top = el('div', 'top1');
+    const mid = el('div');
+    mid.append(el('div', 'place', w.place + (w.country ? ', ' + w.country : '')), el('div', 'cond', cond(w)));
+    const tmp = el('div', 'temp', w.temp_c + '°');
+    tmp.append(el('small', null, 'C'));
+    top.append(el('div', 'ico', w.icon), tmp, mid);
+    const facts = el('div', 'facts');
+    facts.append(
+      fact('FEELS', w.feels_like_c + '°C'), fact('HUMIDITY', w.humidity_pct + '%'), fact('WIND', w.wind_kmh + ' km/h'),
+      fact('TODAY', w.today.max + '° / ' + w.today.min + '°'), fact('RAIN', (w.today.rain_chance_pct == null ? '—' : w.today.rain_chance_pct + '%')), fact('RAIN NOW', (w.rain_mm || 0) + ' mm'),
+    );
+    const fc = el('div', 'fc');
+    w.forecast.forEach((f) => {
+      const d = el('div');
+      d.append(el('div', null, f.day + ' ' + f.date.slice(0, 5)), el('i', null, f.icon), el('div', null, f.max + '° / ' + f.min + '°'), el('div', null, f.rain_chance == null ? '' : '☂ ' + f.rain_chance + '%'));
+      fc.append(d);
+    });
+    b.append(top, facts, fc);
+    if (w.stale) b.append(el('div', 'note', 'Saved copy from ' + w.stale + '. Connect to the internet for live data.'));
+  }
+  J.on('weather', ({ data }) => { lastWx = data; renderWx(data); });
+  J.on('lang', () => { if (lastWx) renderWx(lastWx); });
+  U.lastWeather = () => lastWx;
+
+  /* ---------- news ---------- */
+  let lastNews = [], newsTopic = 'top';
+  const tb = $('newsTopics');
+  J.news.topics.forEach((t) => {
+    const b = el('button', t === 'top' ? 'on' : '', t === 'technology' ? 'tech' : t);
+    b.type = 'button';
+    b.onclick = () => U.loadNews(t);
+    b.dataset.t = t;
+    tb.append(b);
+  });
+  U.loadNews = async function (topic) {
+    newsTopic = topic || newsTopic;
+    tb.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.t === newsTopic));
+    $('newsList').textContent = '';
+    $('newsList').append(el('div', 'muted', 'Fetching headlines…'));
+    const r = await J.news.get({ topic: newsTopic, count: 10 });
+    if (!r.ok) { $('newsList').textContent = ''; $('newsList').append(el('div', 'muted', r.error)); }
+  };
+  J.on('news', ({ topic, items, stale }) => {
+    lastNews = items;
+    $('newsMeta').textContent = stale ? 'CACHED' : topic.toUpperCase().slice(0, 16);
+    const box = $('newsList');
+    box.textContent = '';
+    items.forEach((n) => {
+      const a = el('a', 'news', n.title);
+      if (/^https?:\/\//i.test(n.url || '')) { a.href = n.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+      a.append(el('small', null, [n.source, n.age].filter(Boolean).join(' · ')));
+      box.append(a);
+    });
+  });
+  $('newsRefresh').onclick = () => U.loadNews(newsTopic);
+  $('newsRead').onclick = () => {
+    if (!lastNews.length) return;
+    const text = lastNews.slice(0, 5).map((n) => n.title.replace(/[.!?]+$/, '')).join('. ') + '.';
+    J.say(J.L('Top headlines: ', 'ताज़ा सुर्खियाँ: ') + text);
+  };
+
+  /* ---------- logs ---------- */
+  J.on('log', (e) => {
+    const box = $('logBox');
+    const d = new Date(e.t);
+    const ln = el('div', 'ln t-' + e.type);
+    ln.append(el('span', 'ts', J.pad2(d.getHours()) + ':' + J.pad2(d.getMinutes()) + ':' + J.pad2(d.getSeconds())), el('b', null, e.type), document.createTextNode(e.msg));
+    box.append(ln);
+    while (box.childElementCount > 150) box.firstChild.remove();
+    box.scrollTop = box.scrollHeight;
+  });
+  $('logClear').onclick = () => { $('logBox').textContent = ''; };
+
+  /* ---------- active tasks (multitasking view) ---------- */
+  const tasks = new Map();
+  function renderTasks() {
+    const box = $('taskList');
+    box.textContent = '';
+    const arr = Array.from(tasks.values()).slice(-8).reverse();
+    $('taskCount').textContent = String(arr.filter((t) => t.status === 'running').length);
+    if (!arr.length) { box.append(el('div', 'muted', 'Idle. Tasks appear here while Jarvis works; several can run at once.')); return; }
+    arr.forEach((t) => {
+      const d = el('div', 'task ' + t.status);
+      if (t.detail) d.title = t.detail;
+      d.append(el('span', null, t.label), el('span', 'st', t.status === 'running' ? '⟳ RUNNING' : t.status === 'done' ? '✓ ' + (t.ms || 0) + ' ms' : '✕ FAILED'));
+      box.append(d);
+    });
+  }
+  J.on('task', (t) => {
+    tasks.set(t.id, Object.assign(tasks.get(t.id) || {}, t));
+    if (t.status !== 'running') setTimeout(() => { tasks.delete(t.id); renderTasks(); }, 25000);
+    renderTasks();
+  });
+
+  /* ---------- timers ---------- */
+  const mmss = (s) => {
+    s = Math.max(0, Math.round(s));
+    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+    return (h ? h + ':' + J.pad2(m) : J.pad2(m)) + ':' + J.pad2(s % 60);
+  };
+  function renderTimers() {
+    const l = J.timers.list(), box = $('timerList');
+    $('timerCount').textContent = String(l.length);
+    box.textContent = '';
+    if (!l.length) { box.append(el('div', 'muted', 'No timers. Try: “set a timer for 2 minutes”.')); return; }
+    l.forEach((t) => {
+      const d = el('div', 'task running');
+      const b = el('button', null, '✕');
+      b.type = 'button';
+      b.setAttribute('aria-label', 'Cancel timer');
+      b.onclick = () => J.timers.cancel(t.id);
+      d.append(el('span', null, (t.kind === 'reminder' ? '⏰ ' : '⏱ ') + (t.message || t.label)), el('span', 'st', mmss((t.endAt - Date.now()) / 1000)), b);
+      box.append(d);
+    });
+  }
+  J.on('timers', renderTimers);
+  setInterval(() => { if ($('tab-logs').classList.contains('active') && J.timers.list().length) renderTimers(); }, 1000);
+  renderTimers();
+
+  /* ---------- chat + summary ---------- */
+  U.addMsg = function (kind, text, tag) {
+    const box = $('chat');
+    const m = el('div', 'msg ' + kind);
+    if (tag) m.append(el('span', 'tag', tag));
+    m.append(document.createTextNode(text));
+    box.append(m);
+    while (box.childElementCount > 60) box.firstChild.remove();
+    box.scrollTop = box.scrollHeight;
+    if (kind !== 'sys' && $('tab-core').classList.contains('active')) {
+      try { box.closest('.panel').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { /* ignore */ }
+    }
+  };
+  U.clearChat = () => { $('chat').textContent = ''; };
+  const SUM_DEFAULT = 'Say “Hey Jarvis” or tap the core and speak. The conversation summary appears here.';
+  J.on('summary', ({ text, turns }) => {
+    $('summaryBody').textContent = text || SUM_DEFAULT;
+    $('sumMeta').textContent = turns + (turns === 1 ? ' turn' : ' turns');
+  });
+
+  /* ---------- core state + live transcript ---------- */
+  const LABELS = { idle: 'STANDBY', listen: 'LISTENING', think: 'PROCESSING', speak: 'SPEAKING', wake: 'SAY “HEY JARVIS”' };
+  U.setState = function (s) {
+    $('core').className = 'core s-' + s;
+    $('stateLabel').textContent = LABELS[s] || 'STANDBY';
+    $('micBtn').classList.toggle('rec', s === 'listen');
+  };
+  U.live = function (text, dim) {
+    const l = $('live');
+    l.textContent = text || '';
+    l.classList.toggle('dim', !!dim);
+  };
+
+  /* ---------- tap-to-open card (apps / calls / links) ---------- */
+  let launchTimer = 0, launchUrl = '';
+  J.on('launch', ({ url, label }) => {
+    launchUrl = url;
+    $('launchBtn').textContent = '▶ ' + label;
+    $('launchCard').hidden = false;
+    clearTimeout(launchTimer);
+    launchTimer = setTimeout(() => { $('launchCard').hidden = true; }, 30000);
+  });
+  $('launchBtn').onclick = () => {
+    $('launchCard').hidden = true;
+    if (/^https?:/i.test(launchUrl)) root.open(launchUrl, '_blank', 'noopener');
+    else root.location.href = launchUrl;
+  };
+  $('launchX').onclick = () => { $('launchCard').hidden = true; };
+
+  /* ---------- memory list ---------- */
+  function renderMem() {
+    const box = $('memList');
+    box.textContent = '';
+    const l = J.memory.list();
+    if (!l.length) { box.append(el('div', 'muted', 'Nothing saved yet.')); return; }
+    l.forEach((f) => {
+      const d = el('div', 'm');
+      const b = el('button', null, '✕');
+      b.type = 'button';
+      b.setAttribute('aria-label', 'Forget this');
+      b.onclick = () => J.memory.remove(f);
+      d.append(el('span', null, f), b);
+      box.append(d);
+    });
+  }
+  J.on('memory', renderMem);
+  U.renderMem = renderMem;
+  renderMem();
+})(window);
+
+</script>
+<script>
+/* JARVIS :: app — wires voice, brain, UI and settings together */
+(function (root) {
+  'use strict';
+  const J = root.J, U = J.ui;
+  const $ = (id) => document.getElementById(id);
+
+  root.addEventListener('error', (e) => J.log('ERR', e.message));
+  root.addEventListener('unhandledrejection', (e) => J.log('ERR', (e.reason && e.reason.message) || String(e.reason)));
+
+  /* ---------- core state ---------- */
+  const flags = { listening: false, thinking: false, speaking: false, wake: false };
+  const refresh = () => U.setState(flags.speaking ? 'speak' : flags.thinking ? 'think' : flags.listening ? 'listen' : flags.wake ? 'wake' : 'idle');
+
+  /* ---------- say / ask (commands are queued; tools inside one command run in parallel) ---------- */
+  J.say = async (text) => { U.addMsg('ai', text, 'READING'); await J.tts.speak(text); };
+
+  const TAGS = { ai: 'GEMINI', local: 'OFFLINE CALC', offline: 'OFFLINE MODE', error: 'ERROR' };
+  async function ask(text) {
+    text = String(text || '').trim();
+    if (!text) return;
+    J.tts.cancel();
+    U.addMsg('me', text);
+    U.live('', true);
+    const out = await J.brain.handle(text);
+    if (!out) return;
+    U.addMsg('ai', out.reply, TAGS[out.via] || '');
+    if (!J.tts.muted()) await J.tts.speak(out.reply);
+  }
+  let queue = Promise.resolve();
+  const enqueue = (text) => { queue = queue.then(() => ask(text)).catch((e) => J.log('ERR', e && e.message)); };
+  J.ask = enqueue;
+
+  /* ---------- events from voice + brain ---------- */
+  J.on('stt:state', (s) => { flags.listening = s.state === 'listening'; flags.wake = s.state === 'wake'; refresh(); syncChips(); });
+  J.on('stt:interim', (t) => U.live(t));
+  J.on('stt:final', ({ text }) => { U.live(text); J.log('STT', text); enqueue(text); });
+  J.on('stt:wake', () => {
+    J.beep([[660, 0.08], [0, 0.04], [990, 0.12]]);
+    U.live(J.L('Yes? I am listening…', 'जी, बोलिए…'));
+    J.log('STT', 'Wake word heard');
+  });
+  J.on('stt:error', (code) => {
+    const msg = {
+      'no-speech': J.L("I didn't catch that. Tap the core and try again.", 'सुनाई नहीं दिया। कोर को टैप करके फिर बोलिए।'),
+      'not-allowed': 'Microphone permission is blocked. Allow the mic for this site in your browser settings.',
+      'service-not-allowed': 'Speech service is blocked on this browser. Use Chrome, or type your command.',
+      network: 'Speech recognition needs internet. Type your command instead.',
+      unsupported: 'This browser has no speech recognition. Use Chrome on Android, or type.',
+      'audio-capture': 'No microphone was found.',
+      'wake-unstable': 'Wake word listening stopped because the browser kept cutting it off. Tap the core to talk.',
+      'language-not-supported': 'This language is not supported for voice input on this phone.',
+      'start-failed': 'Could not start the microphone. Try again.',
+    }[code];
+    J.log('STT', 'error: ' + code);
+    if (code === 'no-speech') U.live(msg, true);
+    else if (msg) U.addMsg('sys', msg);
+  });
+  J.on('brain:state', (s) => { flags.thinking = s === 'thinking'; refresh(); });
+  J.on('tts:start', () => { flags.speaking = true; refresh(); });
+  J.on('tts:end', () => { flags.speaking = false; refresh(); });
+  J.on('timer:fire', (t) => {
+    const name = t.message || t.label;
+    const txt = t.kind === 'reminder'
+      ? J.L('Reminder: ' + name, 'याद दिलाना: ' + name)
+      : J.L('Your timer' + (t.label && t.label !== 'Timer' ? ' for ' + t.label : '') + ' is done.', 'आपका टाइमर पूरा हो गया।');
+    U.addMsg('ai', txt, 'ALARM');
+    J.tts.speak(txt);
+  });
+
+  /* ---------- mic / core / chips ---------- */
+  function toggleMic() {
+    J.unlockAudio();
+    if (J.tts.isSpeaking()) J.tts.cancel();
+    if (!J.stt.supported) { U.addMsg('sys', 'This browser has no speech recognition. Use Chrome on Android, or type.'); return; }
+    if (J.stt.state() === 'listening') J.stt.stop();
+    else { U.live('', true); J.stt.listenOnce(); }
+  }
+  $('core').onclick = toggleMic;
+  $('micBtn').onclick = toggleMic;
+  $('chipStop').onclick = () => { J.tts.cancel(); J.stt.stop(); U.live('', true); };
+
+  function syncChips() {
+    const hi = J.getLang() === 'hi', wake = J.stt.isWake(), muted = J.tts.muted();
+    $('chipLang').textContent = hi ? 'हिं · HI' : 'EN';
+    $('chipLang').classList.toggle('on', hi);
+    $('chipWake').textContent = 'WAKE · ' + (wake ? 'ON' : 'OFF');
+    $('chipWake').classList.toggle('on', wake);
+    $('chipVoice').textContent = 'VOICE · ' + (muted ? 'OFF' : 'ON');
+    $('chipVoice').classList.toggle('warn', muted);
+    $('tgWake').checked = wake;
+    $('tgAuto').checked = !muted;
+  }
+  J.on('lang', syncChips);
+  J.on('muted', syncChips);
+
+  function setWake(on) {
+    if (on && !J.stt.supported) { U.addMsg('sys', 'Wake word needs speech recognition, which this browser lacks. Use Chrome on Android.'); syncChips(); return; }
+    J.stt.enableWake(on);
+    if (on) U.addMsg('sys', J.L('Wake word on. Say “Hey Jarvis” and then your command. Keep this screen open.', 'वेक वर्ड चालू। “हे जार्विस” बोलकर अपना कमांड दीजिए। यह स्क्रीन खुली रखिए।'));
+    syncChips();
+  }
+  $('chipLang').onclick = () => {
+    const to = J.getLang() === 'hi' ? 'en' : 'hi';
+    J.setLang(to);
+    U.addMsg('sys', to === 'hi' ? 'भाषा: हिंदी। अब आप हिंदी में बोल सकते हैं।' : 'Language: English. Speak in English now.');
+  };
+  $('chipWake').onclick = () => setWake(!J.stt.isWake());
+  $('chipVoice').onclick = () => J.tts.setMuted(!J.tts.muted());
+
+  /* ---------- text input ---------- */
+  $('cmdForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const v = $('txt').value;
+    $('txt').value = '';
+    J.unlockAudio();
+    enqueue(v);
+  });
+  $('btnNewChat').onclick = () => { U.clearChat(); J.brain.reset(); };
+
+  /* ---------- weather controls ---------- */
+  $('wxForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const q = $('wxQ').value.trim();
+    if (!q) return;
+    $('wxStale').textContent = '…';
+    const r = await J.weather.get(q);
+    if (!r.ok) { $('wxStale').textContent = 'ERROR'; U.addMsg('sys', r.error); }
+  });
+  $('wxHome').onclick = async () => {
+    $('wxStale').textContent = '…';
+    const r = await J.weather.get();
+    if (!r.ok) { $('wxStale').textContent = 'ERROR'; U.addMsg('sys', r.error); }
+  };
+
+  /* ---------- settings ---------- */
+  const keyState = () => {
+    const has = J.brain.hasKey();
+    $('keyStatus').textContent = has ? 'KEY SET' : 'NO KEY';
+    $('keyStatus').style.color = has ? 'var(--gr)' : 'var(--am)';
+  };
+  $('setKey').value = J.store.get('gemini_key', '');
+  $('setModel').value = J.store.get('model', '');
+  $('setGnews').value = J.store.get('gnews_key', '');
+  $('setCity').value = (J.location.home() && !J.location.home().auto && J.location.home().name) || '';
+  keyState();
+
+  $('btnKeySave').onclick = () => {
+    J.store.set('gemini_key', $('setKey').value.trim());
+    J.store.set('model', $('setModel').value.trim());
+    J.store.set('gnews_key', $('setGnews').value.trim());
+    keyState();
+    U.addMsg('sys', J.brain.hasKey() ? 'Saved. Tap TEST to check the Gemini key.' : 'Settings saved. No Gemini key yet, so only offline skills work.');
+  };
+  $('setGnews').onchange = () => J.store.set('gnews_key', $('setGnews').value.trim());
+  $('btnKeyTest').onclick = async () => {
+    J.store.set('gemini_key', $('setKey').value.trim());
+    J.store.set('model', $('setModel').value.trim());
+    keyState();
+    if (!J.brain.hasKey()) { U.addMsg('sys', 'Paste a Gemini API key first.'); return; }
+    $('keyStatus').textContent = 'TESTING…';
+    const r = await J.brain.ping();
+    $('keyStatus').textContent = r.ok ? 'KEY OK' : 'KEY FAIL';
+    $('keyStatus').style.color = r.ok ? 'var(--gr)' : 'var(--rd)';
+    U.addMsg('sys', r.ok ? 'Gemini is connected and ready.' : r.error);
+    J.log(r.ok ? 'AI' : 'ERR', r.ok ? 'Gemini key test passed' : r.error);
+  };
+  $('btnCity').onclick = async () => {
+    const c = $('setCity').value.trim();
+    if (!c) return;
+    const loc = await J.location.setCity(c).catch(() => null);
+    if (!loc) { U.addMsg('sys', 'Could not find "' + c + '". Check the spelling or your internet.'); return; }
+    U.addMsg('sys', 'Home set to ' + loc.name + (loc.country ? ', ' + loc.country : '') + '.');
+    J.weather.get();
+  };
+  $('btnLoc').onclick = async () => {
+    const loc = await J.location.detect();
+    if (!loc) { U.addMsg('sys', 'Location was denied or is unavailable. Set a home city instead.'); return; }
+    $('setCity').value = '';
+    J.weather.get();
+  };
+
+  const rate = $('setRate'), pitch = $('setPitch');
+  rate.value = J.store.get('rate', 1); pitch.value = J.store.get('pitch', 0.9);
+  const showRP = () => { $('rateV').textContent = Number(rate.value).toFixed(2) + '×'; $('pitchV').textContent = Number(pitch.value).toFixed(2); };
+  showRP();
+  rate.oninput = () => { J.store.set('rate', parseFloat(rate.value)); showRP(); };
+  pitch.oninput = () => { J.store.set('pitch', parseFloat(pitch.value)); showRP(); };
+
+  function fillVoices() {
+    const vs = J.tts.voices();
+    const fill = (sel, list, saved) => {
+      sel.textContent = '';
+      const a = document.createElement('option');
+      a.value = ''; a.textContent = 'Auto';
+      sel.append(a);
+      list.forEach((v) => { const o = document.createElement('option'); o.value = v.name; o.textContent = v.name + ' (' + v.lang + ')'; sel.append(o); });
+      sel.value = saved || '';
+    };
+    fill($('setVoiceEn'), vs.filter((v) => /^en/i.test(v.lang)), J.store.get('voice_en', ''));
+    fill($('setVoiceHi'), vs.filter((v) => /^hi/i.test(v.lang)), J.store.get('voice_hi', ''));
+    $('hiNote').textContent = vs.length && !J.tts.hasHindi()
+      ? 'No Hindi voice found on this phone. Install one: phone Settings > Languages > Text-to-speech > Google > Install voice data > Hindi.'
+      : '';
+  }
+  J.on('voices', fillVoices);
+  fillVoices();
+  $('setVoiceEn').onchange = (e) => J.store.set('voice_en', e.target.value);
+  $('setVoiceHi').onchange = (e) => J.store.set('voice_hi', e.target.value);
+  $('btnTestEn').onclick = () => { J.unlockAudio(); J.tts.speak('Hello, I am Jarvis. All systems are online.'); };
+  $('btnTestHi').onclick = () => { J.unlockAudio(); J.tts.speak('नमस्ते, मैं जार्विस हूँ। सब कुछ ठीक चल रहा है।'); };
+
+  $('tgWake').onchange = (e) => setWake(e.target.checked);
+  $('tgAwake').checked = J.store.get('awake', false);
+  $('tgAwake').onchange = async (e) => {
+    if (e.target.checked) { const ok = await J.wakeLock.on(); if (!ok) { e.target.checked = false; U.addMsg('sys', 'Keep-screen-on is not supported here.'); } }
+    else J.wakeLock.off();
+  };
+  $('tg12h').checked = J.store.get('h12', true);
+  $('tg12h').onchange = (e) => { J.store.set('h12', e.target.checked); U.tick(); };
+  $('tgSummary').checked = J.store.get('autoSummary', true);
+  $('tgSummary').onchange = (e) => J.store.set('autoSummary', e.target.checked);
+  $('tgAuto').onchange = (e) => J.tts.setMuted(!e.target.checked);
+  $('btnMemClear').onclick = () => J.memory.remove('all');
+
+  let deferred = null;
+  root.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; $('installBtn').hidden = false; $('installNote').hidden = true; });
+  root.addEventListener('appinstalled', () => { $('installBtn').hidden = true; $('installNote').textContent = 'Installed. Open Jarvis from your home screen.'; $('installNote').hidden = false; });
+  $('installBtn').onclick = async () => { if (!deferred) return; deferred.prompt(); try { await deferred.userChoice; } catch (e) { /* ignore */ } deferred = null; $('installBtn').hidden = true; };
+
+  /* ---------- lazy loads + lifecycle ---------- */
+  let newsLoaded = false;
+  J.on('tab', (t) => { if (t === 'info' && !newsLoaded && J.isOnline()) { newsLoaded = true; U.loadNews('top'); } });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') { J.netCheck(); if (J.stt.isWake()) J.stt.resume(); }
+  });
+
+  // browsers only allow mic / audio / location prompts after a tap, so arm on the first interaction
+  let armed = false;
+  function arm() {
+    if (armed) return;
+    armed = true;
+    J.unlockAudio();
+    if (J.store.get('wake', false) && J.stt.supported) J.stt.enableWake(true);
+    if (J.store.get('awake', false)) J.wakeLock.on();
+    if (!J.location.home() && !J.store.get('geoAsked', false)) {
+      J.store.set('geoAsked', true);
+      J.location.detect().then((l) => { if (l) J.weather.get(); });
+    }
+  }
+  ['pointerdown', 'keydown'].forEach((ev) => root.addEventListener(ev, arm, { passive: true }));
+
+  /* ---------- boot ---------- */
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    navigator.serviceWorker.register('sw.js').catch((e) => J.log('SYS', 'Offline cache unavailable: ' + e.message));
+  }
+  syncChips();
+  refresh();
+  J.netCheck();
+  if (J.location.home()) {
+    J.weather.get().then((r) => { if (!r.ok) $('wxMiniTxt').textContent = 'Weather unavailable · tap for details'; });
+  } else {
+    $('wxMiniTxt').textContent = 'Weather: tap to set your location';
+  }
+  setInterval(() => { if (J.location.home() && J.isOnline() && document.visibilityState === 'visible') J.weather.get(); }, 20 * 60 * 1000);
+
+  const h = new Date().getHours();
+  const greet = h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+  const greetHi = h < 5 ? 'शुभ रात्रि' : h < 12 ? 'सुप्रभात' : h < 17 ? 'नमस्कार' : 'शुभ संध्या';
+  U.addMsg('sys', J.L(greet + '. All systems online.', greetHi + '। सभी सिस्टम चालू हैं।'));
+  if (!J.brain.hasKey()) U.addMsg('sys', 'Add your free Gemini key in SETUP to unlock my full brain. Meanwhile I can do maths, time, timers, weather, news and phone commands.');
+  if (!J.stt.supported) U.addMsg('sys', 'Voice input needs Chrome on Android. You can still type commands.');
+  J.log('SYS', 'Jarvis ready · ' + (J.stt.supported ? 'mic ok' : 'no mic api') + ' · ' + (J.tts.supported ? 'voice ok' : 'no tts'));
+})(window);
+
+</script>
+</body>
+</html>
